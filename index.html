@@ -1,0 +1,1130 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>活力長者大冒險 · 防少肌症 3D 互動訓練</title>
+<style>
+:root{--fs:22px;--bg:rgba(12,28,56,.92);--accent:#ffcc00}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;
+  font-family:"PingFang HK","Noto Sans HK","Microsoft JhengHei","Heiti TC",sans-serif;font-size:var(--fs);-webkit-user-select:none;user-select:none}
+#gl{position:fixed;inset:0;width:100vw;height:100vh;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+#labels{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
+.nlabel{position:absolute;left:0;top:0;display:flex;flex-direction:column-reverse;align-items:center;gap:6px;will-change:transform}
+.nm{background:rgba(0,0,0,.7);color:#fff;font-weight:800;font-size:.8em;padding:2px 12px;border-radius:10px;border:2px solid #fff;white-space:nowrap}
+.nm.me{background:#e65100}
+.bubble{display:none;background:#fff;color:#222;font-weight:800;padding:10px 16px;border-radius:16px;border:3px solid #222;max-width:360px;position:relative;line-height:1.35}
+.bubble.on{display:block;animation:pop .25s}
+.bubble:after{content:'';position:absolute;bottom:-14px;left:50%;margin-left:-8px;border:8px solid transparent;border-top-color:#222}
+@keyframes pop{from{transform:scale(.6)}to{transform:scale(1)}}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;z-index:20}
+.screen.show{display:flex}
+.panel{background:var(--bg);border:4px solid #fff;border-radius:24px;padding:26px 34px;max-width:min(1150px,94vw);max-height:92vh;overflow:auto;box-shadow:0 10px 0 rgba(0,0,0,.35)}
+h1{font-size:2.3em;margin:.1em 0;color:var(--accent);text-shadow:4px 4px 0 #b34700,8px 8px 0 rgba(0,0,0,.4);letter-spacing:2px}
+h2{font-size:1.6em;margin:.2em 0;color:var(--accent)}
+h3{margin:.3em 0}
+.btn{font:inherit;font-size:1.15em;font-weight:800;padding:.5em 1.1em;min-height:70px;border-radius:18px;border:4px solid #fff;background:#2e7d32;color:#fff;cursor:pointer;box-shadow:0 6px 0 rgba(0,0,0,.45);transition:transform .05s}
+.btn:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(0,0,0,.45)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.yellow{background:#ffcc00;color:#222;border-color:#222}
+.btn.blue{background:#1565c0}.btn.grey{background:#546e7a}.btn.red{background:#c62828}.btn.orange{background:#ef6c00}
+.btn.small{font-size:.9em;min-height:54px;padding:.3em .8em}
+.row{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.sub{font-size:1.15em;opacity:.95;margin-bottom:10px}
+.step{font-size:1.15em;font-weight:800;margin:18px 0 10px;color:#80deea}
+.card{font:inherit;color:#fff;background:#37474f;border:5px solid #90a4ae;border-radius:20px;padding:12px 26px;cursor:pointer;font-size:1.2em;display:flex;align-items:center;gap:12px;min-height:90px}
+.card span{font-size:2em}
+.card.sel{background:#ef6c00;border-color:#fff;box-shadow:0 0 0 5px #ffcc00}
+.safety{margin-top:18px;background:#4e342e;border:3px solid #ffab40;border-radius:14px;padding:12px 16px;line-height:1.5}
+#scrTitle{justify-content:flex-start;padding-left:3vw}
+#scrTitle .panel{max-width:min(720px,94vw)}
+#camStatus{margin-top:12px;font-weight:800;color:#ffcc80;min-height:1.4em}
+/* map */
+#scrMap .panel{width:min(1300px,96vw)}
+.mapHead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.worlds{display:flex;gap:16px;margin-top:14px;flex-wrap:wrap}
+.world{flex:1 1 340px;background:rgba(255,255,255,.07);border:4px solid var(--wc);border-radius:20px;padding:14px}
+.world.locked{opacity:.75;filter:grayscale(.5)}
+.wTitle{font-size:1.35em;font-weight:900;color:var(--wc)}
+.chap{background:rgba(0,0,0,.35);border-radius:14px;padding:10px 12px;margin-top:10px}
+.chap .cn{font-weight:900;font-size:1.05em;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.acts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.act{font:inherit;font-size:.85em;text-align:left;background:#263238;color:#fff;border:2px solid #546e7a;border-radius:10px;padding:6px 10px;cursor:pointer;display:flex;justify-content:space-between;gap:8px}
+.act:disabled{cursor:not-allowed;opacity:.55}
+.stars{color:#ffd54f;letter-spacing:2px;white-space:nowrap}
+.conds{font-size:.8em;margin-top:8px;line-height:1.6}
+.todayBox{background:#1b5e20;border-radius:12px;padding:6px 14px;font-weight:800}
+/* intro */
+#scrIntro{justify-content:flex-end;padding-right:2vw}
+#scrIntro .panel{width:min(620px,50vw);display:flex;flex-direction:column;gap:16px}
+#introText{flex:1;line-height:1.5}
+#introText .tag{display:inline-block;background:#ef6c00;border-radius:10px;padding:2px 12px;font-weight:800;margin-right:8px}
+#introText .big{font-size:1.75em;font-weight:900;color:var(--accent);margin:.15em 0}
+#introText .ln{margin:.25em 0}
+#introBtns{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#introBtns #introRest{flex-basis:100%}
+#introRest{color:#80deea;font-weight:800}
+/* HUD */
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
+#hud.show{display:block}
+#hudTop{position:absolute;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;padding:14px 20px;background:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,0))}
+#hudTitle .c{font-size:.9em;opacity:.9}
+#hudTitle .a{font-size:1.5em;font-weight:900;color:var(--accent);text-shadow:3px 3px 0 #000}
+#hudCount{text-align:center;background:rgba(0,0,0,.55);border:4px solid #fff;border-radius:22px;padding:6px 28px}
+#hudSet{font-weight:800;font-size:1em}
+#hudReps{font-size:3.6em;font-weight:900;line-height:1;color:#fff;text-shadow:4px 4px 0 #2e7d32}
+#hudReps small{font-size:.45em;opacity:.8}
+#hudBtns{pointer-events:auto;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+#hudProg{position:absolute;left:20px;top:150px;width:min(380px,40vw)}
+#progLabel{font-weight:900;text-shadow:2px 2px 0 #000;margin-bottom:4px}
+.bar{height:30px;background:rgba(0,0,0,.6);border:3px solid #fff;border-radius:12px;overflow:hidden}
+#progFill{height:100%;width:0;background:repeating-linear-gradient(45deg,#66bb6a 0 16px,#43a047 16px 32px);transition:width .4s}
+#hint{position:absolute;left:20px;top:220px;width:min(380px,40vw);background:rgba(0,0,0,.55);border-radius:14px;padding:10px 14px;line-height:1.4;font-weight:700}
+#liveScore{position:absolute;left:20px;bottom:24px;background:rgba(0,0,0,.6);border-radius:14px;padding:8px 14px;font-weight:800;line-height:1.5}
+#feedback{position:absolute;left:50%;bottom:16vh;transform:translateX(-50%);font-size:2em;font-weight:900;text-shadow:3px 3px 0 #000,-2px -2px 0 #000;white-space:nowrap;opacity:0;transition:opacity .3s}
+#feedback.on{opacity:1}
+#warnFrame{position:absolute;inset:0;border:16px solid #ffd600;opacity:0;transition:opacity .3s}
+#warnFrame.on{opacity:1;animation:blink .5s 3}
+@keyframes blink{50%{opacity:.3}}
+#warnText{position:absolute;left:50%;top:150px;transform:translateX(-50%);background:#ffd600;color:#222;font-size:1.4em;font-weight:900;padding:10px 26px;border-radius:16px;border:4px solid #222;display:none;white-space:nowrap}
+#warnText.on{display:block}
+#bigCenter{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font-size:8em;font-weight:900;color:#ffcc00;text-shadow:6px 6px 0 #b34700,0 0 30px #000;display:none;text-align:center;line-height:1.1}
+#bigCenter small{display:block;font-size:.3em;color:#fff}
+#holdBox{position:absolute;right:40px;top:42%;transform:translateY(-50%);display:none;text-align:center}
+#holdBox svg{width:220px;height:220px}
+#holdTxt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;font-weight:900;font-size:2.2em;text-shadow:3px 3px 0 #000}
+#holdTxt small{font-size:.45em}
+#restBox{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);display:none;text-align:center;background:var(--bg);border:5px solid #80deea;border-radius:30px;padding:24px 50px;pointer-events:auto}
+#restNum{font-size:5em;font-weight:900;color:#80deea;line-height:1}
+#camView{position:absolute;right:16px;bottom:16px;width:300px;height:225px;border:4px solid #fff;border-radius:14px;background:#111;display:none}
+#camMsg{position:absolute;right:16px;bottom:250px;width:300px;text-align:center;font-weight:800;background:rgba(0,0,0,.6);border-radius:10px;padding:4px;display:none}
+#btnSkipDemo{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);pointer-events:auto;display:none}
+.btnRobot.on,.btnRobot2.on{background:#6a1b9a}
+#btnManual{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);pointer-events:auto;font-size:1.4em;min-height:96px;padding:.4em 1.6em;display:none;touch-action:none}
+/* result */
+#scrResult .panel,#scrChapter .panel,#scrPause .panel,#scrFall .panel,#scrEnd .panel,#scrSettings .panel{text-align:center;min-width:min(640px,92vw)}
+.scoreBig{font-size:5em;font-weight:900;color:var(--accent);line-height:1;text-shadow:5px 5px 0 #b34700}
+.starsBig{font-size:3.4em;color:#ffd54f;letter-spacing:8px}
+.starsBig .off{color:#555}
+.brk{margin:14px auto;text-align:left;display:inline-block;line-height:1.7;font-size:1.05em}
+.brk b{color:#ffcc80}
+#scrFall .panel{border-color:#ff5252;background:rgba(80,0,0,.95)}
+.sqBanner{margin:10px 0 4px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(255,152,0,.15);border:3px dashed #ffb74d;border-radius:16px;padding:10px 14px}
+.sqBanner span{flex:1;min-width:240px;line-height:1.4}
+#scrSquat .panel{max-width:min(760px,94vw)}
+#scrSquat .ln{margin:8px 0;line-height:1.5}
+.sqRow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0}
+.sqRow>b{min-width:110px}
+.opt.sel{outline:4px solid #ffd54f}
+#sqPanel{position:absolute;right:16px;top:120px;width:300px;background:rgba(0,0,0,.62);border-radius:16px;padding:10px 14px;display:none;text-align:center}
+#sqBars{display:flex;justify-content:center;gap:34px;margin:6px 0}
+.sqCol{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800}
+.sqTrack{width:46px;height:150px;background:#333;border:3px solid #fff;border-radius:10px;position:relative;overflow:hidden}
+.sqFill{position:absolute;left:0;right:0;top:0;height:0;transition:height .08s linear}
+.sqTarget{position:absolute;left:-2px;right:-2px;height:4px;background:#ffd54f;top:70%}
+#sqTip{font-size:1.5em;font-weight:900;margin:6px 0;min-height:1.4em}
+#sqSync{font-weight:800}
+.setRow{display:flex;justify-content:space-between;align-items:center;gap:20px;margin:12px 0;text-align:left}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+<video id="video" playsinline muted style="display:none"></video>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="warnFrame"></div>
+  <div id="hudTop">
+    <div id="hudTitle"><div class="c" id="hudChapter"></div><div class="a" id="hudAction"></div></div>
+    <div id="hudCount"><div id="hudSet"></div><div id="hudReps">0<small>/5</small></div></div>
+    <div id="hudBtns"><button class="btn grey small" id="btnPause">⏸ 暫停</button><button class="btn grey small" id="btnEndEarly">⏹ 完成此動作</button></div>
+  </div>
+  <div id="hudProg"><div id="progLabel"></div><div class="bar"><div id="progFill"></div></div></div>
+  <div id="hint"></div>
+  <div id="liveScore"></div>
+  <div id="warnText"></div>
+  <div id="feedback"></div>
+  <div id="bigCenter"></div>
+  <div id="holdBox"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="rgba(0,0,0,.55)" stroke="#555" stroke-width="10"/><circle id="holdArc" cx="50" cy="50" r="42" fill="none" stroke="#76ff03" stroke-width="10" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="264" stroke-dashoffset="264"/></svg><div id="holdTxt">0.0<small>秒</small></div></div>
+  <div id="restBox"><div style="font-size:1.3em;font-weight:900" id="restTitle">組間休息</div><div id="restNum">20</div><div id="restTip" style="margin:6px 0 14px">慢慢深呼吸，飲啖水</div><button class="btn yellow" id="btnSkipRest">✅ 我準備好喇</button></div>
+  <canvas id="camView" width="320" height="240"></canvas>
+  <div id="camMsg"></div>
+  <button class="btn yellow" id="btnManual">👆 做完一下（空白鍵）</button>
+  <button class="btn grey" id="btnSkipDemo">⏭ 跳過機械人示範</button>
+  <div id="sqPanel">
+    <div style="font-weight:900">🤖 教練 vs 🪞 你</div>
+    <div id="sqBars">
+      <div class="sqCol"><div class="sqTrack"><div class="sqTarget"></div><div class="sqFill" id="sqFillC" style="background:#b388ff"></div></div>🤖 教練</div>
+      <div class="sqCol"><div class="sqTrack"><div class="sqTarget"></div><div class="sqFill" id="sqFillU" style="background:#4dd0e1"></div></div>🪞 你</div>
+    </div>
+    <div id="sqTip"></div>
+    <div id="sqSync"></div>
+  </div>
+</div>
+
+<!-- Title -->
+<div class="screen show" id="scrTitle"><div class="panel">
+  <h1>🏡 活力長者大冒險</h1>
+  <div class="sub">防少肌症 · 3D 像素居家互動訓練遊戲</div>
+  <div class="step">① 選擇你的角色</div>
+  <div class="row">
+    <button class="card sel" data-p="chan"><span>👴</span><b>陳伯</b></button>
+    <button class="card" data-p="fong"><span>👵</span><b>芳姨</b></button>
+  </div>
+  <div class="step">② 選擇遊玩方式</div>
+  <div class="row">
+    <button class="btn blue" id="btnStartCam">📷 鏡頭 AI 動作偵測</button>
+    <button class="btn yellow" id="btnStartManual">🖐 按鍵模式（無鏡頭）</button>
+  </div>
+  <div id="camStatus"></div>
+  <div class="safety">⚠️ <b>安全提示</b>：請喺電視前 <b>1.8 至 2.5 米</b>放一張<b>穩固、無轆、有椅背</b>嘅椅子作支撐。如感到頭暈、胸口痛或氣喘，請即停止休息。建議每星期 3–4 次，隔日進行。</div>
+</div></div>
+
+<!-- Map -->
+<div class="screen" id="scrMap"><div class="panel">
+  <div class="mapHead">
+    <h2 id="mapTitle">🗺️ 選擇關卡</h2>
+    <div class="row">
+      <div class="todayBox" id="todayBox"></div>
+      <button class="btn small blue" id="btnMode"></button>
+      <button class="btn small grey btnRobot">🤖 教練機械人：撳此連接</button>
+      <button class="btn small grey" id="btnSettings">⚙️ 設定</button>
+      <button class="btn small orange" id="btnEndDay">🏁 結束今日訓練</button>
+    </div>
+  </div>
+  <div class="sqBanner"><span>🏋️ <b>深蹲練習模式</b>：淨係練深蹲，左邊<b>教練機械人</b>即時帶住做，右邊<b>鏡像機械人</b>跟住你嘅動作郁，睇吓兩隻有咩唔同，自己調整！</span>
+    <button class="btn orange" id="btnSquatMode">🏋️ 進入深蹲練習</button></div>
+  <div class="worlds" id="worlds"></div>
+</div></div>
+
+<!-- Squat practice setup -->
+<div class="screen" id="scrSquat"><div class="panel">
+  <h2>🏋️ 深蹲練習模式 · 雙機械人對照</h2>
+  <div class="ln">🤖 <b>教練機械人</b>（畫面左邊）會即時慢慢示範深蹲，跟住佢嘅節奏做。</div>
+  <div class="ln">🪞 <b>鏡像機械人</b>（畫面右邊）會根據鏡頭睇到嘅你，做出同你一樣嘅動作。</div>
+  <div class="ln">👀 比較兩隻機械人：如果鏡像機械人蹲得唔夠低、太快或太慢，就跟住教練調整。</div>
+  <div class="sqRow"><b>機械人連接</b><button class="btn small grey btnRobot">🤖 教練機械人：撳此連接</button><button class="btn small grey btnRobot2">🪞 鏡像機械人：撳此連接</button></div>
+  <div class="sqRow"><b>動作偵測</b><button class="btn small blue" id="sqCamBtn"></button><span id="sqCamTxt" style="opacity:.85"></span></div>
+  <div class="sqRow"><b>教練速度</b><span id="sqSpeeds"></span></div>
+  <div class="sqRow"><b>目標次數</b><span id="sqReps"></span></div>
+  <div class="safety">⚠️ 練深蹲時請喺身邊放一張<b>穩固嘅椅子</b>扶住；膝頭唔好超過腳尖，背部挺直。兩隻 micro:bit 都要燒錄同一個 <b>elderlyrobot-serial.hex</b>，冇機械人都可以睇住畫面練。</div>
+  <div class="row" style="justify-content:center;margin-top:14px">
+    <button class="btn" id="btnSquatGo">▶ 開始深蹲練習</button>
+    <button class="btn grey small" id="btnSquatBack">🗺️ 返回地圖</button>
+  </div>
+</div></div>
+
+<!-- Intro -->
+<div class="screen" id="scrIntro"><div class="panel">
+  <div id="introText"></div>
+  <div id="introBtns">
+    <div id="introRest"></div>
+    <button class="btn" id="btnGo">▶ 開始訓練</button>
+    <button class="btn blue small" id="btnRepeat">🔊 再講一次</button>
+    <button class="btn grey small" id="btnIntroBack">🗺️ 返回地圖</button>
+  </div>
+</div></div>
+
+<!-- Result -->
+<div class="screen" id="scrResult"><div class="panel">
+  <h2 id="resTitle"></h2>
+  <div class="scoreBig" id="resScore">0</div>
+  <div class="starsBig" id="resStars"></div>
+  <div class="brk" id="resBrk"></div>
+  <div id="resMsg" style="font-size:1.15em;font-weight:800;margin-bottom:16px"></div>
+  <div class="row" style="justify-content:center">
+    <button class="btn" id="btnNext">下一個動作 ▶</button>
+    <button class="btn blue small" id="btnRetry">🔁 再做一次</button>
+    <button class="btn grey small" id="btnResMap">🗺️ 返回地圖</button>
+  </div>
+</div></div>
+
+<!-- Chapter result -->
+<div class="screen" id="scrChapter"><div class="panel">
+  <h2 id="chTitle"></h2>
+  <div class="scoreBig" id="chScore"></div>
+  <div class="starsBig" id="chStars"></div>
+  <div class="brk" id="chBrk"></div>
+  <div id="chMsg" style="font-size:1.1em;font-weight:800;margin:10px 0 18px;line-height:1.5"></div>
+  <div class="row" style="justify-content:center">
+    <button class="btn" id="btnNextCh">下一章 ▶</button>
+    <button class="btn grey small" id="btnChMap">🗺️ 返回地圖</button>
+    <button class="btn orange small" id="btnChEnd">🏁 結束今日訓練</button>
+  </div>
+</div></div>
+
+<!-- Pause -->
+<div class="screen" id="scrPause"><div class="panel">
+  <h2>⏸ 暫停中</h2><p style="font-size:1.1em">休息一陣，準備好就繼續。</p>
+  <div class="row" style="justify-content:center">
+    <button class="btn" id="btnResume">▶ 繼續</button>
+    <button class="btn grey small" id="btnPauseMap">🗺️ 返回地圖</button>
+  </div>
+</div></div>
+
+<!-- Fall alert -->
+<div class="screen" id="scrFall"><div class="panel">
+  <h1 style="color:#fff;text-shadow:4px 4px 0 #000">🚨 你冇事嗎？</h1>
+  <p style="font-size:1.3em;line-height:1.5">系統偵測到身體突然大幅下跌，可能係跌倒。<br>如需要協助，請叫家人或致電 <b>999</b>。</p>
+  <div class="row" style="justify-content:center">
+    <button class="btn" id="btnFallOk">🙂 我冇事，繼續</button>
+    <button class="btn red" id="btnFallStop">🛑 停止訓練</button>
+  </div>
+</div></div>
+
+<!-- Session end -->
+<div class="screen" id="scrEnd"><div class="panel">
+  <h1>🎉 今日訓練完成！</h1>
+  <div class="brk" id="endBrk"></div>
+  <div class="safety" style="font-size:1.1em">🥚 <b>記得補充蛋白質！</b>運動後 30 分鐘內食啲優質蛋白質，例如雞蛋、豆腐、魚、雞胸、牛奶或豆漿，幫肌肉修復同生長。<br>💤 建議休息 24–48 小時，隔日再練。</div>
+  <div class="row" style="justify-content:center;margin-top:18px"><button class="btn" id="btnEndOk">返回主頁</button></div>
+</div></div>
+
+<!-- Settings -->
+<div class="screen" id="scrSettings"><div class="panel">
+  <h2>⚙️ 設定</h2>
+  <div class="setRow"><span>🔊 廣東話語音提示</span><button class="btn small" id="setVoice"></button></div>
+  <div class="setRow"><span>🔔 音效</span><button class="btn small" id="setSound"></button></div>
+  <div class="setRow"><span>🔠 字體大小</span><button class="btn small" id="setFont"></button></div>
+  <div class="setRow"><span>🟪 像素感</span><button class="btn small" id="setPixel"></button></div>
+  <div class="setRow"><span>🗑️ 清除所有進度</span><button class="btn small red" id="setReset">清除</button></div>
+  <button class="btn" id="btnSetClose" style="margin-top:12px">完成</button>
+</div></div>
+
+<script type="module">
+import * as THREE from 'three';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const PI=Math.PI, R2D=180/PI;
+const lerp=(a,b,k)=>a+(b-a)*k, clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const ZH=['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五'];
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
+
+/* ======================= DATA ======================= */
+const PLAYERS={
+  chan:{name:'陳伯',g:'爺爺',o:{hair:'#dcdcdc',shirt:'#3f7fbf',pants:'#5d4037',shoes:'#3e2723',glasses:true}},
+  fong:{name:'芳姨',g:'嫲嫲',o:{hair:'#d0d0d0',shirt:'#e06d8c',pants:'#4e4e6e',shoes:'#5d4037',female:true}}
+};
+const NPCS={
+  cat:{name:'阿柑',type:'cat'}, sparrow:{name:'麻雀仔',type:'bird'},
+  lok:{name:'樂仔',type:'person',o:{scale:.62,hair:'#222',shirt:'#ffca28',pants:'#1e63c4',kid:true}},
+  ching:{name:'晴晴',type:'person',o:{scale:.6,hair:'#222',shirt:'#ff8fb1',pants:'#7b4fbf',female:true,kid:true}},
+  lin:{name:'蓮姐',type:'person',o:{hair:'#3a2a1a',shirt:'#ffffff',apron:'#e05555',pants:'#333',female:true}},
+  choi:{name:'財叔',type:'person',o:{hair:'#cfcfcf',shirt:'#8b6f47',pants:'#333',bald:true,glasses:true}},
+  sam:{name:'三姑',type:'person',o:{hair:'#9e9e9e',shirt:'#b05a90',pants:'#444',female:true}},
+  robot:{name:'小健',type:'robot'},
+  keung:{name:'阿強',type:'person',o:{hair:'#111',shirt:'#43a047',apron:'#fafafa',pants:'#2b2b2b'}},
+  veg:{name:'菜心嬸',type:'person',o:{hair:'#5d4037',shirt:'#7cb342',apron:'#1565c0',pants:'#333',female:true}},
+  siu:{name:'斬料哥',type:'person',o:{hair:'#111',shirt:'#fafafa',apron:'#c0392b',pants:'#333'}},
+  fish:{name:'海鮮發',type:'person',o:{hair:'#222',shirt:'#1e88e5',apron:'#ffeb3b',pants:'#263238',shoes:'#fdd835'}},
+  tai:{name:'戴哥',type:'person',o:{hair:'#222',shirt:'#cfd8dc',pants:'#37474f',hat:'#37474f'}},
+  long:{name:'阿朗',type:'person',o:{scale:.9,hair:'#111',shirt:'#fafafa',pants:'#1a237e'}},
+  wong:{name:'王伯',type:'person',o:{hair:'#cfcfcf',shirt:'#a1887f',pants:'#4e342e',bald:true}},
+  dust:{name:'塵塵',type:'sprite'},
+  lam:{name:'林師傅',type:'person',o:{hair:'#eeeeee',shirt:'#fafafa',pants:'#fafafa',long:true,shoes:'#222'}},
+  hei:{name:'阿希',type:'person',o:{hair:'#3e2723',shirt:'#ff7043',pants:'#263238',shoes:'#fafafa'}},
+  dog:{name:'豆豆',type:'dog'}, gull:{name:'海鷗群',type:'gulls'}, dolphin:{name:'方塊海豚',type:'dolphin'},
+  fawong:{name:'花王伯',type:'person',o:{hair:'#ddd',shirt:'#689f38',pants:'#5d4037',hat:'#e0c068'}},
+  bees:{name:'蜜蜂蝴蝶',type:'bees'}
+};
+const A=(o)=>Object.assign({sets:2,hold:0,chair:'under',pose:'sit'},o);
+const WORLDS=[
+ {name:'世界一',sub:'初階 · 坐姿訓練',color:'#66bb6a',chapters:[
+  {id:'1-1',name:'晨早起床與梳洗',scene:'bedroom',actions:[
+   A({id:'1.1.1',name:'坐姿交替微抬膝',det:'kneeLift',reps:10,story:'{P}喺睡房床邊原地踏步，準備起身著褲。',how:'坐直，輪流將大腿抬離椅面 5–10 厘米。發力 2 秒，還原 2 秒。',npcs:['cat'],talk:['cat','喵～{G}，起身啦！郁吓對腳先！'],prog:'起床進度',fx:'wake',reward:'達 60/75/90 分得 1–3 粒星'}),
+   A({id:'1.1.2',name:'坐姿過頭伸懶腰',det:'overhead',robot:'STRETCH',reps:10,story:'{P}雙手高舉伸懶腰，拉開睡房窗簾，等晨光照入嚟。',how:'雙手由胸前慢慢向上伸直，舉高過頭，再慢慢放低。',npcs:['sparrow','cat'],talk:['sparrow','吱吱！窗簾一拉開，我就飛嚟唱歌畀你聽！'],prog:'窗簾拉開',fx:'curtain',reward:'每舉高 1 次窗簾拉開 10%，全開獲「晨光獎章」'}),
+   A({id:'1.1.3',name:'坐姿勾腳尖與提踵',det:'ankle',reps:10,story:'{P}坐喺床邊，雙腳交替踩動地面做晨間暖身。',how:'雙腳平放地面，先用力勾起腳尖，再踮起腳跟（一勾一踮算 1 次）。',npcs:['lok','cat'],talk:['lok','{G}快啲熱身，我哋一齊去飲茶呀！'],prog:'暖身進度',fx:'wake',reward:'本章平均 ≥60 分解鎖「茶樓嘆早茶」'})]},
+  {id:'1-2',name:'茶樓嘆早茶',scene:'teahouse',actions:[
+   A({id:'1.2.1',name:'坐姿雙手前推',det:'push',reps:10,story:'{P}雙手向前推開餐枱上嘅點心蒸籠。',how:'雙手握拳放胸前，水平向前推出至手肘伸直，再慢慢收返。',npcs:['lin','lok'],talk:['lin','蝦餃燒賣嚟啦！推開蒸籠趁熱食！'],prog:'打開蒸籠',fx:'steamer',reward:'每推一次打開一籠點心，90 分得金牌勳章'}),
+   A({id:'1.2.2',name:'坐姿左右轉體',det:'twist',reps:10,story:'{P}轉動圓枱上嘅玻璃轉盤，將點心轉埋嚟自己度。',how:'臀部同雙腳保持唔郁，上身慢慢向左轉、再向右轉。',npcs:['choi','sam','lok'],talk:['sam','轉過嚟喇！鳳爪排骨你最鍾意㗎！'],prog:'茶點圖鑑',fx:'susan',reward:'轉動轉盤收集茶點圖鑑'}),
+   A({id:'1.2.3',name:'雙手握拳上舉',det:'curl',reps:10,story:'{P}雙手舉起茶壺同茶杯，為自己同茶友斟茶。',how:'雙手垂喺身邊（可以揸住水樽），屈手肘將拳頭舉到膊頭前，手肘貼身唔好甩手。',npcs:['choi','lok'],talk:['choi','多謝晒！嚟，飲杯茶！'],prog:'斟茶',fx:'tea',prop:'teapot',reward:'本章平均 ≥60 分解鎖「客廳睇電視休息」'})]},
+  {id:'1-3',name:'客廳睇電視休息',scene:'living',actions:[
+   A({id:'1.3.1',name:'坐姿單腿踢直',det:'kick',reps:10,hold:3,story:'{P}坐喺梳化挺直踢腿，幫電視蓄力能量條充電。',how:'輪流將一隻腳嘅小腿向前踢直，同大腿成一直線，停 3 秒再放低。',npcs:['robot'],talk:['robot','我係小健！每踢直一次，能量條充電 10%！'],prog:'電視能量',fx:'tvbar',reward:'能量條滿格觸發客廳慶祝特效'}),
+   A({id:'1.3.2',name:'雙膝夾咕𠱸擠壓',det:'squeeze',reps:4,hold:5,story:'{P}雙腿用力夾實梳化咕𠱸，幫客廳護盾充能。',how:'準備時雙膝自然分開；開始後用雙膝夾實咕𠱸或毛巾卷，用力向內擠，保持 5 秒。',npcs:['cat','robot'],talk:['cat','喵！個咕𠱸開始發光喇！'],prog:'核心蓄力',fx:'cushion',prop:'cushion',reward:'獲得「核心蓄力徽章」'}),
+   A({id:'1.3.3',name:'胸前掌心對抗',det:'palm',reps:4,hold:6,story:'{P}雙手喺胸前合十發力，喺身前形成光學防護罩。',how:'雙手合十放胸前，掌心用力互推，保持 6 秒。膊頭放鬆，唔好聳膊。',npcs:['robot','cat'],talk:['robot','合十發力，張開防護罩！完成就可以畢業㗎！'],prog:'防護罩能量',fx:'shield',prop:'shield',reward:'完成世界一可解鎖「世界二」'})]}
+ ]},
+ {name:'世界二',sub:'中階 · 扶椅站立',color:'#42a5f5',chapters:[
+  {id:'2-1',name:'廚房煮飯備餐',scene:'kitchen',actions:[
+   A({id:'2.1.1',name:'扶椅雙腳提踵',det:'heelRaise',reps:12,pose:'stand',chair:'side',story:'{P}踮起腳尖，伸手攞高櫃入面嘅碗碟。',how:'雙手輕扶椅背，雙腳跟慢慢提起到最高，停 1–2 秒再放低。',npcs:['keung'],talk:['keung','{G}，幫我攞高櫃啲碟落嚟呀，唔該晒！'],prog:'取下瓷碟',fx:'plate',reward:'每踮腳一次取下一隻瓷碟'}),
+   A({id:'2.1.2',name:'擴胸夾背',det:'row',reps:12,pose:'stand',chair:'side',story:'{P}雙手用力向後拉開雪櫃門，攞新鮮食材。',how:'企直，雙手向前伸直，用力向後拉並夾實背脊（肩胛骨），停 1 秒。',npcs:['ching','keung'],talk:['ching','雪櫃入面有咩好餸呀？快啲拉開睇吓！'],prog:'雪櫃食材',fx:'fridge',reward:'姿勢無寒背獲額外星級獎勵'}),
+   A({id:'2.1.3',name:'扶椅側抬腿',det:'sideLeg',reps:12,pose:'stand',chair:'side',story:'{P}喺料理檯前左右橫移處理食材，小心避開腳邊嘅阿柑。',how:'雙手扶椅背，一隻腳向外側抬起約 30 度，再慢慢放低，上身保持挺直。',npcs:['cat','keung'],talk:['cat','喵～有冇魚食呀？'],prog:'處理食材',fx:'catcircle',reward:'本章平均 ≥60 分解鎖「街市買餸格價」'})]},
+  {id:'2-2',name:'街市買餸格價',scene:'market',actions:[
+   A({id:'2.2.1',name:'扶椅原地高抬腿踏步',det:'march',robot:'MARCH',reps:12,pose:'stand',chair:'side',story:'{P}沿住街市攤檔大步向前行，格價買餸。',how:'單手輕扶椅背，原地高抬膝踏步，左右輪流。',npcs:['veg'],talk:['veg','今日菜心好新鮮呀！'],prog:'街市路程',fx:'walk',reward:'到達終點攤檔獲「精明買手獎章」'}),
+   A({id:'2.2.2',name:'椅子起立坐下',det:'sitStand',reps:12,pose:'stand',chair:'under',story:'{P}喺攤檔前由凳仔企起身排隊俾錢，再坐返低。',how:'雙手交叉放胸前，由椅子完全企直停 1 秒，再慢慢控制坐低。準備時請坐好。',npcs:['siu'],talk:['siu','靚叉燒！企起身嚟揀，我斬畀你！'],prog:'完成交易',fx:'trade',reward:'每次標準起立完成一筆交易'}),
+   A({id:'2.2.3',name:'負重屈臂提物',det:'curlW',reps:12,pose:'stand',chair:'side',story:'{P}雙手挽起兩袋啱啱買好嘅新鮮菜同魚。',how:'企直，雙手各揸一支 500ml 水樽，屈手肘向上舉起，再慢慢放低。',npcs:['fish'],talk:['fish','條魚好生猛！你好大力呀！'],prog:'挽起餸菜',fx:'bags',prop:'bags',reward:'本章平均 ≥60 分解鎖「巴士站候車與乘車」'})]},
+  {id:'2-3',name:'巴士站候車與乘車',scene:'bus',actions:[
+   A({id:'2.3.1',name:'扶椅單腳站立',det:'singleLeg',reps:6,hold:8,pose:'stand',chair:'side',story:'{P}喺行駛中嘅巴士車廂入面單腳企，保持平穩。',how:'單手輕扶椅背，抬起一隻腳離地，保持平衡 8 秒，左右腳輪流。',npcs:['tai'],talk:['tai','行車穩定，請握緊扶手！'],prog:'平衡能量',fx:'balance',reward:'全程無傾斜警報獲「穩如泰山勳章」'}),
+   A({id:'2.3.2',name:'單手高舉握緊',det:'armUp',reps:6,hold:8,pose:'stand',chair:'side',story:'{P}單手向上舉高，揸實車廂吊環扶手。',how:'一隻手舉高過頭，用力握拳保持 8 秒，左右手輪流。',npcs:['long','tai'],talk:['long','{G}你企得好穩呀！讚！'],prog:'安全航程',fx:'handle',reward:'手臂穩定不聳肩完成安全航程'}),
+   A({id:'2.3.3',name:'扶椅後踢腿',det:'backKick',reps:12,pose:'stand',chair:'side',scene:'busstop',story:'{P}喺巴士站牌旁邊向後伸腿，活動下肢筋骨。',how:'面向椅背扶穩，一隻腳向後伸直抬起約 20–30 度，腰唔好向後拗。',npcs:['wong'],talk:['wong','一齊拉吓筋，巴士就嚟到喇！'],prog:'拉筋進度',fx:'busstop',reward:'完成世界二可解鎖「世界三」'})]}
+ ]},
+ {name:'世界三',sub:'高階 · 站立動態',color:'#ffa726',chapters:[
+  {id:'3-1',name:'屋企大掃除',scene:'cleaning',actions:[
+   A({id:'3.1.1',name:'雙手畫大圈',det:'circle',reps:15,sets:3,pose:'stand',chair:'none',story:'{P}雙手喺空中畫大圓圈，抹乾淨滿佈水漬嘅玻璃窗。',how:'企直，雙手舉高喺空中畫一個大圓圈，保持規律呼吸。',npcs:['lok','ching'],talk:['ching','{G}加油！個窗就快乾淨喇！'],prog:'玻璃抹淨',fx:'window',prop:'cloth',reward:'全窗透亮獲「清潔達人金牌」'}),
+   A({id:'3.1.2',name:'淺弓箭步前推',det:'lungePush',reps:15,sets:3,pose:'stand',chair:'none',story:'{P}前後弓步企，雙手向前推地拖清潔地板。',how:'準備時一腳前一腳後企好，微屈膝；雙手同時向前推出再收返，前膝唔好超過腳尖。',npcs:['dust'],talk:['dust','呢度有污漬！跟住我嚟！'],prog:'地板整潔度',fx:'mop',prop:'mop',reward:'每次前推清走一個污漬'}),
+   A({id:'3.1.3',name:'挺背半蹲取物',det:'squat',robot:'SQUAT',reps:15,sets:3,pose:'stand',chair:'none',story:'{P}挺直腰背微微蹲低，伸手執拾地上嘅積木。',how:'雙腳與膊頭同寬，背部挺直向下微蹲，伸手掂下方目標，再企返直。',npcs:['lok'],talk:['lok','啲積木放入我個玩具箱度！'],prog:'執拾積木',fx:'pickup',reward:'本章平均 ≥60 分解鎖「海濱公園晨運」'})]},
+  {id:'3-2',name:'海濱公園晨運',scene:'harbour',actions:[
+   A({id:'3.2.1',name:'大步擺臂走',det:'swingMarch',reps:15,sets:3,pose:'stand',chair:'none',story:'{P}喺海濱長廊大步擺臂健步行，欣賞維港海景。',how:'原地高抬膝踏步，同時雙手大幅度前後擺動，手腳協調。',npcs:['lam'],talk:['lam','跟住我，一二一二，擺臂要大！'],prog:'健步路程',fx:'walkSea',reward:'手腳協調收集沿途海濱光球'}),
+   A({id:'3.2.2',name:'側步平移跨步',det:'sideStep',reps:15,sets:3,pose:'stand',chair:'none',story:'{P}向左右兩邊大步橫移，伸手掂能量球。',how:'向左或向右大步橫移，伸手掂兩邊嘅能量球，再返回中間。',npcs:['hei','dog'],talk:['hei','接住能量球！豆豆都想同你玩！'],prog:'能量球',fx:'orbs',reward:'90 分獲「敏捷之星勳章」'}),
+   A({id:'3.2.3',name:'雙臂側平舉',det:'tpose',reps:3,sets:3,hold:12,pose:'stand',chair:'none',story:'{P}張開雙臂成 T 字形，面向海風深呼吸。',how:'雙手由身邊平舉到膊頭高度成 T 字形，保持 12 秒，慢慢深呼吸。',npcs:['gull','dolphin'],talk:['gull','嘎嘎！跟住海風一齊深呼吸～'],prog:'海風能量',fx:'dolphin',reward:'本章平均 ≥60 分解鎖「天台園藝與郊遊」'})]},
+  {id:'3-3',name:'天台園藝與郊遊',scene:'rooftop',actions:[
+   A({id:'3.3.1',name:'高舉伸展摘果子',det:'reachHigh',reps:15,sets:3,pose:'stand',chair:'none',story:'{P}踮起腳尖，高舉單手摘取果樹高處嘅成熟果實。',how:'踮起腳尖，一隻手向上伸直掂上面嘅果實，左右手輪流。',npcs:['fawong'],talk:['fawong','好大個柑！放入我個竹籃度！'],prog:'豐收果籃',fx:'fruit',reward:'集滿 15 個獲「豐收園丁獎章」'}),
+   A({id:'3.3.2',name:'屈髖硬舉',det:'hinge',reps:15,sets:3,pose:'stand',chair:'none',story:'{P}保持背部平直俯身，由地上提起澆水壺幫花圃淋水。',how:'雙膝微屈，背部保持平直，臀部向後推俯身向下，再企返直。',npcs:['bees','fawong'],talk:['fawong','淋多啲水，啲花就開晒喇！'],prog:'花開',fx:'water',prop:'can',reward:'每次提起水壺花圃開花'}),
+   A({id:'3.3.3',name:'單腳站立接果實',det:'catch',reps:6,sets:3,hold:12,pose:'stand',chair:'none',story:'{P}單腳企，左右移動隻手接住果樹跌落嚟嘅果實。',how:'單腳企保持 12 秒，一隻手喺胸前左右移動接果實，左右腳輪流。',npcs:['keung','lok','ching','wong','fawong','cat'],talk:['lok','全家一齊影大合照！{G}最勁！'],prog:'接住果實',fx:'catch',reward:'通關全部世界獲「防少肌症終極活力大獎」'})]}
+ ]}
+];
+
+/* ======================= SAVE / SETTINGS ======================= */
+const SKEY='sarcoGameV1';
+let save=Object.assign({best:{},hist:[],days:{0:[],1:[],2:[]},sessions:[],today:{date:'',ch:[]},player:'chan'},JSON.parse(localStorage.getItem(SKEY)||'{}'));
+const settings=Object.assign({voice:true,sound:true,font:1,pixel:2,unlockAll:false},JSON.parse(localStorage.getItem(SKEY+'set')||'{}'));
+const persist=()=>{localStorage.setItem(SKEY,JSON.stringify(save));localStorage.setItem(SKEY+'set',JSON.stringify(settings))};
+function applyFont(){document.documentElement.style.setProperty('--fs',(22*settings.font)+'px')}
+applyFont();
+
+/* ======================= AUDIO / VOICE ======================= */
+let ac=null;
+function beep(f=880,d=.12,type='square',vol=.07,delay=0){ if(!settings.sound) return; try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();
+  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+delay;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.05);}catch(e){} }
+const ding=()=>{beep(988,.09);beep(1319,.18,'square',.07,.09)};
+const fanfare=()=>[523,659,784,1047].forEach((f,i)=>beep(f,.22,'square',.07,i*.15));
+let voices=[]; const loadV=()=>voices=speechSynthesis.getVoices(); if(window.speechSynthesis){loadV();speechSynthesis.onvoiceschanged=loadV;}
+function say(text,interrupt=true){ if(!settings.voice||!window.speechSynthesis) return; if(interrupt) speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text.replace(/[⭐🎉]/g,'')); u.lang='zh-HK'; const v=voices.find(v=>/zh[-_]HK/i.test(v.lang))||voices.find(v=>/yue/i.test(v.lang))||voices.find(v=>/zh/i.test(v.lang)); if(v)u.voice=v; u.rate=.92; speechSynthesis.speak(u); }
+
+/* ======================= THREE SETUP ======================= */
+const canvas=$('#gl');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false});
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(48,1,.1,250);
+const hemi=new THREE.HemisphereLight(0xffffff,0x8a7560,1.9); scene.add(hemi);
+const sun=new THREE.DirectionalLight(0xfff2dd,2.2); sun.position.set(4,9,7); sun.castShadow=true; sun.shadow.mapSize.set(1024,1024);
+Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,far:40}); sun.shadow.bias=-.002; sun.shadow.camera.updateProjectionMatrix(); scene.add(sun);
+const world=new THREE.Group(); scene.add(world);
+function resize(){ const px=settings.pixel; renderer.setPixelRatio(1); renderer.setSize(Math.max(1,Math.round(innerWidth/px)),Math.max(1,Math.round(innerHeight/px)),false); camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize',resize); resize();
+
+const geo=new THREE.BoxGeometry(1,1,1); const mats={};
+const M=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
+function B(p,w,h,d,c,x=0,y=0,z=0){const m=new THREE.Mesh(geo,typeof c==='string'?M(c):c);m.scale.set(w,h,d);m.position.set(x,y+h/2,z);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
+function C(p,r,h,c,x=0,y=0,z=0,seg=8){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),M(c));m.position.set(x,y+h/2,z);m.castShadow=m.receiveShadow=true;p.add(m);return m}
+function grid(g,x0,z0,nx,nz,s,c1,c2,y=0){for(let i=0;i<nx;i++)for(let j=0;j<nz;j++)B(g,s,.1,s,(i+j)%2?c1:c2,x0+i*s+s/2,y-.1,z0+j*s+s/2)}
+function walls(g,w,d,h,c,c2){B(g,w+.4,h,.2,c,0,0,-d/2-.1);B(g,.2,h,d,c2||c,-w/2-.1,0,0);B(g,.2,h,d,c2||c,w/2+.1,0,0)}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+/* ---------- characters ---------- */
+function makePerson(o){
+  o=Object.assign({skin:'#f2c79a',hair:'#222',shirt:'#3f7fbf',pants:'#4e342e',shoes:'#3e2723',scale:1},o);
+  const root=new THREE.Group(),pelvis=new THREE.Group();root.add(pelvis);pelvis.position.y=.96;
+  B(pelvis,.46,.18,.27,o.pants,0,-.12,0);
+  const torso=new THREE.Group();pelvis.add(torso);
+  B(torso,.5,.56,.28,o.shirt,0,.02,0);
+  if(o.apron)B(torso,.42,.6,.02,o.apron,0,-.1,.15);
+  if(o.female)B(torso,.3,.06,.02,'#ffffff',0,.5,.145);else B(torso,.05,.34,.02,'#eeeeee',0,.18,.145);
+  const head=new THREE.Group();head.position.y=.58;torso.add(head);
+  B(head,.14,.08,.14,o.skin,0,0,0);B(head,.38,.36,.34,o.skin,0,.06,.01);
+  if(!o.bald){B(head,.4,.1,.37,o.hair,0,.38,0);B(head,.4,.3,.08,o.hair,0,.14,-.16);B(head,.05,.2,.3,o.hair,-.2,.24,-.02);B(head,.05,.2,.3,o.hair,.2,.24,-.02)}
+  else{B(head,.05,.13,.24,o.hair,-.2,.19,-.04);B(head,.05,.13,.24,o.hair,.2,.19,-.04);B(head,.4,.13,.06,o.hair,0,.17,-.17)}
+  if(o.female&&!o.kid){B(head,.2,.16,.16,o.hair,0,.4,-.17);B(head,.42,.07,.1,o.hair,0,.38,.14)}
+  if(o.kid&&o.female){B(head,.1,.2,.1,o.hair,-.25,.2,-.05);B(head,.1,.2,.1,o.hair,.25,.2,-.05)}
+  for(const s of[-1,1]){B(head,.06,.07,.02,'#222',s*.08,.22,.19);B(head,.09,.025,.02,o.hair==='#222'||o.hair==='#111'?o.hair:'#8d8d8d',s*.08,.3,.19);
+    if(o.female)B(head,.06,.04,.02,'#f4a3a3',s*.13,.15,.19);
+    if(o.glasses){B(head,.14,.02,.02,'#333',s*.08,.28,.2);B(head,.14,.02,.02,'#333',s*.08,.18,.2);B(head,.02,.1,.02,'#333',s*.15,.18,.2)}}
+  if(o.glasses)B(head,.04,.02,.02,'#333',0,.25,.2);
+  B(head,.12,.03,.02,'#b5524b',0,.11,.19);
+  if(o.hat){B(head,.52,.05,.5,o.hat,0,.42,0);B(head,.36,.14,.34,o.hat,0,.46,0)}
+  const sh=[],el=[],hip=[],kn=[],an=[];
+  [-1,1].forEach((s,i)=>{const g=new THREE.Group();g.position.set(s*.32,.5,0);torso.add(g);B(g,.14,.3,.15,o.shirt,0,-.3,0);
+    const e=new THREE.Group();e.rotation.order='YXZ';e.position.y=-.3;g.add(e);B(e,.12,.24,.13,o.long?o.shirt:o.skin,0,-.24,0);B(e,.13,.11,.13,o.skin,0,-.35,0);sh[i]=g;el[i]=e;
+    const h=new THREE.Group();h.position.set(s*.12,-.1,0);pelvis.add(h);B(h,.19,.42,.21,o.pants,0,-.42,0);
+    const k=new THREE.Group();k.position.y=-.42;h.add(k);B(k,.17,.36,.19,o.pants,0,-.36,0);
+    const a=new THREE.Group();a.position.y=-.36;k.add(a);B(a,.19,.08,.3,o.shoes,0,-.08,.05);hip[i]=h;kn[i]=k;an[i]=a});
+  root.scale.setScalar(o.scale);
+  return {root,pelvis,torso,head,sh,el,hip,kn,an,o};
+}
+function resetPose(av){av.pelvis.position.set(0,.96,0);av.pelvis.rotation.set(0,0,0);av.torso.rotation.set(0,0,0);av.head.rotation.set(0,0,0);
+  for(let i=0;i<2;i++){av.sh[i].rotation.set(0,0,[-1,1][i]*.06);av.el[i].rotation.set(0,0,0);av.hip[i].rotation.set(0,0,0);av.kn[i].rotation.set(0,0,0);av.an[i].rotation.set(0,0,0)}}
+function seatPose(av){av.pelvis.position.y=.54;for(let i=0;i<2;i++){av.hip[i].rotation.x=-PI/2;av.kn[i].rotation.x=PI/2;av.sh[i].rotation.x=-.35;av.el[i].rotation.x=-.5}}
+function makeChair(c='#8d6e63'){const g=new THREE.Group();B(g,.52,.06,.5,c,0,.28,.1);
+  for(const x of[-.22,.22]){for(const z of[-.13,.31])B(g,.05,.28,.05,c,x,0,z);B(g,.05,.62,.05,c,x,.34,-.17)}
+  B(g,.5,.3,.04,c,0,.6,-.17);return g}
+
+function makeCat(){const g=new THREE.Group(),c='#f28c28',d='#c4621a';
+  B(g,.28,.24,.52,c,0,.14,0);for(const x of[-.09,.09])for(const z of[-.18,.18])B(g,.08,.16,.08,c,x,0,z);
+  B(g,.29,.04,.08,d,0,.38,-.05);B(g,.29,.04,.08,d,0,.38,.1);
+  const hd=new THREE.Group();hd.position.set(0,.3,.28);g.add(hd);B(hd,.3,.26,.24,c,0,0,0);
+  for(const s of[-1,1]){B(hd,.07,.08,.05,c,s*.09,.26,0);B(hd,.05,.05,.02,'#222',s*.07,.13,.125)}
+  B(hd,.14,.07,.02,'#fff',0,.03,.125);B(hd,.04,.03,.02,'#f48fb1',0,.08,.13);
+  const tail=new THREE.Group();tail.position.set(0,.34,-.25);g.add(tail);B(tail,.07,.07,.34,c,0,0,-.17);
+  return {obj:g,h:.75,upd(t){tail.rotation.y=Math.sin(t*4)*.5;tail.rotation.x=-.5;hd.rotation.y=Math.sin(t*.8)*.3}}}
+function makeBird(){const g=new THREE.Group();B(g,.18,.14,.24,'#8d6e63',0,.04,0);const hd=B(g,.13,.12,.12,'#6d4c41',0,.14,.1);B(g,.04,.03,.06,'#fbc02d',0,.17,.18);
+  B(g,.1,.04,.02,'#fff',0,.11,.165);const w1=B(g,.04,.08,.16,'#5d4037',-.11,.07,0),w2=B(g,.04,.08,.16,'#5d4037',.11,.07,0);B(g,.08,.03,.12,'#5d4037',0,.08,-.16);
+  g.scale.setScalar(1.6);return {obj:g,h:.35,upd(t){g.position.y=g.userData.y0+Math.abs(Math.sin(t*5))*.06;w1.rotation.z=Math.sin(t*20)*.5;w2.rotation.z=-Math.sin(t*20)*.5}}}
+function makeRobot(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);
+  B(b,.6,.55,.45,'#90a4ae',0,.2,0);B(b,.3,.18,.02,'#4fc3f7',0,.4,.23);B(b,.56,.42,.46,'#cfd8dc',0,.78,0);B(b,.44,.26,.02,'#102027',0,.86,.23);
+  for(const s of[-1,1]){B(b,.08,.08,.02,'#76ff03',s*.1,.95,.245);B(b,.12,.4,.12,'#78909c',s*.38,.25,0);B(b,.18,.2,.28,'#455a64',s*.16,0,0)}
+  B(b,.16,.03,.02,'#76ff03',0,.89,.245);B(b,.04,.2,.04,'#607d8b',0,1.2,0);B(b,.1,.1,.1,'#ff5252',0,1.4,0);
+  return {obj:g,h:1.6,upd(t){b.position.y=Math.sin(t*2)*.06;b.rotation.y=Math.sin(t*.9)*.25}}}
+function makeDog(){const g=new THREE.Group(),c='#a1683a',w='#f5e6d3';B(g,.3,.28,.6,c,0,.18,0);B(g,.26,.1,.4,w,0,.16,.04);
+  for(const x of[-.1,.1])for(const z of[-.2,.2])B(g,.09,.18,.09,c,x,0,z);
+  const hd=new THREE.Group();hd.position.set(0,.36,.32);g.add(hd);B(hd,.3,.28,.28,c,0,0,0);B(hd,.16,.12,.14,w,0,.02,.18);B(hd,.06,.05,.03,'#222',0,.1,.26);
+  for(const s of[-1,1]){B(hd,.06,.16,.1,'#6d4321',s*.17,.06,0);B(hd,.05,.05,.02,'#222',s*.07,.16,.145)}
+  const tail=new THREE.Group();tail.position.set(0,.4,-.3);g.add(tail);B(tail,.06,.06,.25,c,0,0,-.12);
+  return {obj:g,h:.85,upd(t){tail.rotation.y=Math.sin(t*14)*.7;tail.rotation.x=-.7;g.position.y=g.userData.y0+Math.abs(Math.sin(t*4))*.05}}}
+function makeSprite(){const g=new THREE.Group(),b=new THREE.Group();g.add(b);B(b,.36,.3,.36,'#cfcfcf',0,.06,0);
+  for(let i=0;i<6;i++)B(b,.1,.1,.1,'#e0e0e0',rnd(-.18,.18),rnd(.2,.36),rnd(-.18,.18));
+  for(const s of[-1,1]){B(b,.07,.08,.02,'#222',s*.08,.2,.185);B(b,.06,.06,.06,'#9e9e9e',s*.1,0,0)}
+  return {obj:g,h:.6,upd(t){b.position.y=Math.abs(Math.sin(t*9))*.05}}}
+function makeGulls(){const g=new THREE.Group(),bs=[];for(let i=0;i<5;i++){const b=new THREE.Group();B(b,.12,.12,.34,'#ffffff',0,0,0);B(b,.1,.1,.1,'#fff',0,.06,.18);B(b,.04,.03,.08,'#ffb300',0,.08,.26);
+    const w1=B(b,.5,.03,.2,'#cfd8dc',-.3,.08,0),w2=B(b,.5,.03,.2,'#cfd8dc',.3,.08,0);b.userData={w1,w2,a:i*1.3,r:2.5+i*.6,h:i*.5};g.add(b);bs.push(b)}
+  return {obj:g,h:.5,upd(t){bs.forEach(b=>{const u=b.userData,a=u.a+t*.35;b.position.set(Math.cos(a)*u.r,u.h+Math.sin(t+u.a)*.3,Math.sin(a)*u.r*.6);b.rotation.y=-a;u.w1.rotation.z=Math.sin(t*6+u.a)*.5;u.w2.rotation.z=-Math.sin(t*6+u.a)*.5})}}}
+function makeDolphin(){const g=new THREE.Group(),ds=[];for(let i=0;i<2;i++){const d=new THREE.Group();B(d,.36,.32,1.3,'#5c7fa3',0,-.16,0);B(d,.3,.1,1.1,'#cfd8dc',0,-.2,0);B(d,.16,.12,.3,'#5c7fa3',0,-.1,.75);
+    B(d,.06,.26,.24,'#4a6a8c',0,.14,-.05);B(d,.6,.06,.2,'#4a6a8c',0,-.05,-.75);B(d,.04,.04,.02,'#111',-.19,0,.45);B(d,.04,.04,.02,'#111',.19,0,.45);d.userData.off=i*2.3;g.add(d);ds.push(d)}
+  return {obj:g,h:1.2,upd(t){const sp=1+(st.action?.fx==='dolphin'&&st.phase==='active'?st.vs:0);ds.forEach((d,i)=>{const T=4.5/sp,k=((t+d.userData.off)%T)/T;const j=k<.55?k/.55:-1;
+    if(j<0){d.visible=false;return}d.visible=true;d.position.set(-4+i*3+j*4,-.8+Math.sin(PI*j)*2.4,-i*1.5);d.rotation.set(0,PI/2,0);d.rotateX(-(Math.cos(PI*j))*1.0)})}}}
+function makeBees(){const g=new THREE.Group(),bs=[];for(let i=0;i<7;i++){const b=new THREE.Group();if(i<4){B(b,.1,.08,.14,'#fdd835',0,0,0);B(b,.105,.085,.03,'#222',0,0,-.02);
+      b.userData.w=[B(b,.08,.01,.06,'#e3f2fd',-.06,.08,0),B(b,.08,.01,.06,'#e3f2fd',.06,.08,0)]}else{const c=['#ff80ab','#b388ff','#80d8ff'][i-4];B(b,.03,.03,.12,'#333',0,0,0);
+      b.userData.w=[B(b,.16,.01,.14,c,-.09,0,0),B(b,.16,.01,.14,c,.09,0,0)]}b.userData.a=i*.9;g.add(b);bs.push(b)}
+  return {obj:g,h:.8,upd(t){bs.forEach((b,i)=>{const a=b.userData.a+t*(.6+i*.08);b.position.set(Math.cos(a)*(1+i*.15),.4+Math.sin(t*2+i)*.25,Math.sin(a*1.3)*.8);b.rotation.y=-a;
+    const f=Math.sin(t*(i<4?40:10)+i)*.6;b.userData.w[0].rotation.z=f;b.userData.w[1].rotation.z=-f})}}}
+
+/* ---------- labels ---------- */
+const labels=[];const tmpV=new THREE.Vector3();
+function addLabel(obj,text,h,me){const el=document.createElement('div');el.className='nlabel';el.innerHTML=`<span class="nm${me?' me':''}">${text}</span><div class="bubble"></div>`;$('#labels').append(el);const L={obj,el,h,until:0,bub:el.querySelector('.bubble')};labels.push(L);return L}
+function removeLabel(L){L.el.remove();labels.splice(labels.indexOf(L),1)}
+function talk(L,text,ms=4500){if(!L)return;L.bub.textContent=text;L.bub.classList.add('on');L.until=performance.now()+ms}
+function updLabels(now){for(const L of labels){tmpV.set(0,L.h,0);L.obj.localToWorld(tmpV);tmpV.project(camera);
+  if(tmpV.z>1||!L.obj.visible){L.el.style.display='none';continue}L.el.style.display='';
+  const sx=clamp((tmpV.x*.5+.5)*innerWidth,L.until?190:40,innerWidth-(L.until?190:40)),sy=clamp((-tmpV.y*.5+.5)*innerHeight,L.until?140:30,innerHeight);
+  L.el.style.transform=`translate(${sx}px,${sy}px) translate(-50%,-100%)`;
+  if(L.until&&now>L.until){L.bub.classList.remove('on');L.until=0}}}
+
+/* ---------- tweens & particles ---------- */
+const tweens=[];const tween=(dur,fn,done)=>tweens.push({t:0,dur,fn,done});
+const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+function updTweens(dt){for(let i=tweens.length-1;i>=0;i--){const w=tweens[i];w.t+=dt;const k=Math.min(1,w.t/w.dur);w.fn(k);if(k>=1){tweens.splice(i,1);w.done&&w.done()}}}
+function flyTo(obj,to,dur=.9,arc=1,done){const from=obj.position.clone();tween(dur,k=>{obj.position.lerpVectors(from,to,ease(k));obj.position.y+=Math.sin(PI*k)*arc},done)}
+const parts=[];
+function burst(p,color='#ffd54f',n=16,spd=2.4){for(let i=0;i<n;i++){const m=new THREE.Mesh(geo,M(color));m.scale.setScalar(rnd(.06,.13));m.position.copy(p);
+  m.userData={v:new THREE.Vector3(rnd(-1,1)*spd,rnd(1,2)*spd,rnd(-1,1)*spd),life:1};scene.add(m);parts.push(m)}}
+function updParts(dt){for(let i=parts.length-1;i>=0;i--){const m=parts[i],u=m.userData;u.life-=dt*1.1;u.v.y-=5*dt;m.position.addScaledVector(u.v,dt);m.scale.multiplyScalar(.985);m.rotation.x+=dt*5;
+  if(u.life<=0){scene.remove(m);parts.splice(i,1)}}}
+function floatUp(obj,from,h=1.2,dur=1.3){obj.position.copy(from);scene.add(obj);const s0=obj.scale.x;tween(dur,k=>{obj.position.y=from.y+h*ease(k);obj.rotation.y+=.08;obj.scale.setScalar(s0*(k<.7?1:1-(k-.7)/.3))},()=>scene.remove(obj))}
+function makeStar(){const g=new THREE.Group();B(g,.42,.12,.12,'#ffd600',0,-.06,0);B(g,.12,.42,.12,'#ffd600',0,-.21,0);B(g,.24,.24,.13,'#ffea00',0,-.12,0);return g}
+
+/* ======================= SCENES ======================= */
+const SCENES={
+bedroom(){const g=new THREE.Group(),o={g,bg:'#f6e7c8',avatar:[0,.7],slots:[[-2.4,0,-.6]],pos:{},fx:{}};
+  grid(g,-5,-4,10,8,1,'#c08a58','#b07b4b');walls(g,10,8,6,'#f7ecd6','#efe0c0');B(g,10,.15,.05,'#8b5a2b',0,0,-3.97);
+  B(g,2,.42,2.8,'#8b5a2b',2.9,0,-2.5);B(g,1.9,.22,2.7,'#ffffff',2.9,.42,-2.5);B(g,1.96,.14,1.7,'#6fa8dc',2.9,.6,-1.95);B(g,1.96,.04,.25,'#fff',2.9,.74,-2.7);
+  B(g,1.1,.2,.5,'#fff3d6',2.9,.64,-3.55);B(g,2.1,1.3,.15,'#7a4a20',2.9,0,-3.9);
+  B(g,.6,.6,.55,'#a0673a',1.3,0,-3.6);B(g,.1,.35,.1,'#666',1.3,.6,-3.6);B(g,.34,.26,.34,'#ffe08a',1.3,.95,-3.6);
+  const wx=-1.4;B(g,2.6,1.9,.08,'#ffffff',wx,.85,-3.95);const glass=B(g,2.36,1.66,.05,'#9fd8ff',wx,.97,-3.92);B(g,.08,1.66,.06,'#fff',wx,.97,-3.9);
+  B(g,.5,.5,.02,'#ffe066',wx-.6,1.9,-3.89);B(g,2.9,.1,.35,'#fff',wx,.8,-3.8);B(g,3.1,.06,.06,'#8b5a2b',wx,2.9,-3.75);
+  const cl=B(g,1.25,2.1,.08,'#e57373',wx-.62,.75,-3.75),cr=B(g,1.25,2.1,.08,'#e57373',wx+.62,.75,-3.75);
+  B(g,1.4,2.6,.7,'#a0522d',-4.1,0,-3.4);B(g,.04,2.4,.02,'#5d2f12',-4.1,.1,-3.04);B(g,.08,.08,.04,'#ffd54f',-4.25,1.2,-3.03);B(g,.08,.08,.04,'#ffd54f',-3.95,1.2,-3.03);
+  B(g,3.2,.03,2.2,'#b5d99c',0,0,1);B(g,.06,2.3,1.2,'#8b5a2b',4.97,0,-.6);B(g,.9,.7,.05,'#d4a017',1.3,1.8,-3.95);B(g,.75,.55,.03,'#7ec850',1.3,1.88,-3.92);
+  o.pos={cat:[1.5,0,1.3,-.5],sparrow:[wx,.85,-3.72,0],lok:[4.2,0,-.6,-1.1]};
+  o.fx.curtain={init(){this.set(0)},set(f){const w=1.25*(1-.82*f);cl.scale.x=cr.scale.x=w;cl.position.x=wx-1.25+w/2;cr.position.x=wx+1.25-w/2;glass.material=M(f>.95?'#d6f2ff':'#9fd8ff')}};
+  return o},
+teahouse(){const g=new THREE.Group(),o={g,bg:'#f3dcb2',avatar:[0,.7],slots:[[-1.2,0,.5,.3]],pos:{},seated:{choi:1,sam:1},fx:{}};
+  grid(g,-5,-4,10,8,1,'#a3282a','#931f22');walls(g,10,8,6,'#f3dcb2','#ecd09c');
+  for(const x of[-4.7,4.7])B(g,.4,6,.4,'#b71c1c',x,0,-3.75);B(g,4,1.6,.1,'#d4af37',0,2.2,-3.94);B(g,3.6,1.2,.06,'#c62828',0,2.4,-3.9);
+  for(let i=0;i<5;i++)B(g,.3,.3,.04,'#ffd54f',-1.2+i*.6,2.85,-3.86);
+  for(const x of[-3.4,3.6])for(let i=0;i<4;i++){B(g,1.4,.06,.05,'#6d1b1b',x,.9+i*.45,-3.92);B(g,.06,1.4,.05,'#6d1b1b',x-.5+i*.33,.9,-3.92)}
+  for(const x of[-3,-1,1,3]){const z=x<0?-1:-2;B(g,.04,.8,.04,'#333',x,3.9,z);B(g,.5,.6,.5,'#e53935',x,3.3,z);B(g,.54,.08,.54,'#ffd54f',x,3.88,z);B(g,.54,.08,.54,'#ffd54f',x,3.24,z);B(g,.06,.3,.06,'#ffd54f',x,2.94,z)}
+  const T=new THREE.Group();T.position.set(2,0,-.3);g.add(T);B(T,.25,.72,.25,'#5d4037',0,0,0);
+  const top=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.06,8),M('#fafafa'));top.position.y=.75;top.castShadow=top.receiveShadow=true;T.add(top);
+  const sus=new THREE.Group();sus.position.y=.78;T.add(sus);const sm=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.03,8),M('#cfe8ef'));sus.add(sm);
+  const dc=['#f8bbd0','#ffe082','#a5d6a7','#ffab91'];for(let i=0;i<4;i++){const a=i*PI/2;C(sus,.14,.04,'#ffffff',Math.cos(a)*.36,.015,Math.sin(a)*.36,8);B(sus,.14,.08,.14,dc[i],Math.cos(a)*.36,.05,Math.sin(a)*.36)}
+  B(T,.2,.16,.16,'#e0e0e0',-.6,.78,.4);B(T,.04,.04,.12,'#e0e0e0',-.6,.85,.53);for(let i=0;i<3;i++)C(T,.05,.07,'#fff',-.2+i*.25,.78,.75,6);
+  const cart=new THREE.Group();cart.position.set(-2.4,0,.1);g.add(cart);B(cart,1.1,.7,.66,'#bdbdbd',0,.08,0);for(const x of[-.45,.45])for(const z of[-.25,.25])B(cart,.1,.1,.1,'#333',x,0,z);
+  B(cart,.06,.5,.6,'#9e9e9e',-.6,.6,0);const lids=[];
+  for(let i=0;i<6;i++){const x=-.36+(i%3)*.36,z=i<3?-.15:.17;C(cart,.16,.13,'#d7b56d',x,.78,z,8);const l=C(cart,.17,.05,'#c49a4a',x,.91,z,8);l.userData.p0=l.position.clone();lids.push(l)}
+  o.pos={lin:[-3.2,0,.1,.7],lok:[-1.15,0,.6,.35],choi:[3.2,0,-.9,-.7],sam:[1.6,0,-1.6,.25]};
+  const dumpling=()=>{const d=new THREE.Group();B(d,.22,.14,.22,'#fff8e1',0,-.07,0);B(d,.14,.06,.14,'#ffccbc',0,.04,0);return d};
+  o.fx.steamer={init(){lids.forEach(l=>{l.position.copy(l.userData.p0);l.rotation.set(0,0,0)})},rep(i){if(i>0&&i%6===0)this.init();const l=lids[i%6];const y0=l.userData.p0.y;
+    tween(.5,k=>{l.position.y=y0+.3*k;l.rotation.z=.7*k});const wp=new THREE.Vector3();l.getWorldPosition(wp);floatUp(dumpling(),wp,1.4);burst(wp,'#fff59d',10)}};
+  let base=0;o.fx.susan={init(){base=0},live(p,s){sus.rotation.y=lerp(sus.rotation.y,base+s*p*.7,.2)},rep(i,s){base+=s*.7}};
+  o.fx.tea={rep(){const p=new THREE.Vector3(1.4,.9,.45);burst(p,'#a1887f',10,1.5)}};
+  return o},
+living(){const g=new THREE.Group(),o={g,bg:'#e3efd9',avatar:[0,.4],seat:'sofa',slots:[[2.2,0,-.8,-.4]],pos:{},fx:{}};
+  grid(g,-5,-4,10,8,1,'#d8c09a','#cbb28a');walls(g,10,8,6,'#e3efd9','#d7e6cc');B(g,3.6,.03,2.4,'#e57373',0,0,1.2);
+  B(g,2.8,.34,.58,'#4f7cc0',0,0,.5);B(g,2.8,1,.28,'#3f6aa8',0,0,.08);for(const s of[-1,1]){B(g,.3,.62,.8,'#3f6aa8',s*1.55,0,.4);B(g,.5,.4,.14,'#f4c430',s*.95,.4,.29)}
+  B(g,2.2,.55,.5,'#6d4c41',-2.7,0,-3.6);B(g,2,1.15,.12,'#111',-2.7,.75,-3.75);B(g,1.84,1,.02,'#1d3557',-2.7,.825,-3.68);
+  B(g,1.5,.13,.02,'#333',-2.7,1.55,-3.665);const bar=B(g,1.5,.13,.03,'#76ff03',-2.7,1.55,-3.66);
+  B(g,1.2,.4,.7,'#8d6e63',2.6,0,.6);C(g,.06,.08,'#fff',2.4,.4,.6,6);C(g,.06,.08,'#fff',2.75,.4,.5,6);
+  B(g,.5,.5,.5,'#c06030',4.2,0,-3.2);for(let i=0;i<6;i++)B(g,.25,.5,.25,'#43a047',4.2+rnd(-.25,.25),.5+i*.12,-3.2+rnd(-.25,.25));
+  B(g,1.7,2.1,.4,'#8d6e63',1.2,0,-3.75);for(let r=0;r<3;r++)for(let i=0;i<6;i++)B(g,.18,.45,.3,['#e53935','#1e88e5','#fdd835','#43a047','#8e24aa'][(r+i)%5],.65+i*.22,.15+r*.65,-3.7);
+  B(g,.05,1.6,2.2,'#a8dcff',4.95,1,-1.4);B(g,.1,2.6,.1,'#555',-4.4,0,0);B(g,.5,.4,.5,'#fff3c4',-4.4,2.6,0);
+  o.pos={robot:[-2.7,.9,-3.55,0,.42],cat:[2,0,1.3,-.6]};
+  o.fx.tvbar={init(){this.set(0)},set(f){bar.scale.x=Math.max(.001,1.5*f);bar.position.x=-2.7-.75+.75*f}};
+  return o},
+kitchen(){const g=new THREE.Group(),o={g,bg:'#d9f0ec',avatar:[0,.8],slots:[[2,0,-1,-.4]],pos:{},fx:{}};
+  grid(g,-5,-4,10,8,1,'#eeeeee','#d5d5d5');walls(g,10,8,6,'#d9f0ec','#cbe7e2');for(let i=0;i<4;i++)B(g,10,.04,.03,'#9cc',0,1.1+i*.35,-3.96);
+  B(g,7.6,.9,.75,'#fafafa',-.6,0,-3.6);B(g,7.7,.07,.8,'#5d5d5d',-.6,.9,-3.6);for(let i=0;i<7;i++)B(g,.03,.8,.02,'#bbb',-4.1+i*1.1,.05,-3.22);
+  for(const x of[1.4,1.9])B(g,.28,.03,.28,'#222',x,.97,-3.6);B(g,.55,.14,.55,'#333',1.6,1,-3.6);B(g,.9,.02,.5,'#b0bec5',-2.6,.965,-3.6);B(g,.06,.4,.06,'#999',-2.6,.97,-3.85);
+  B(g,.6,.04,.4,'#d7a86e',-1.2,.97,-3.45);for(let i=0;i<4;i++)B(g,.1,.08,.1,['#ef5350','#66bb6a','#ffa726','#66bb6a'][i],-1.4+i*.13,1.01,-3.45);
+  B(g,4.6,1.1,.05,'#8d6e4f',-.8,1.9,-3.95);B(g,4.6,.06,.45,'#c49a6c',-.8,1.88,-3.75);B(g,4.6,.06,.45,'#c49a6c',-.8,2.96,-3.75);for(const x of[-3.1,1.5])B(g,.06,1.14,.45,'#c49a6c',x,1.88,-3.75);B(g,4.4,.04,.4,'#a1785a',-.8,2.45,-3.72);
+  const plates=[];for(let r=0;r<2;r++)for(let i=0;i<6;i++){const pg=new THREE.Group();B(pg,.3,.3,.03,'#ffffff',0,-.15,0);B(pg,.34,.34,.02,'#5b8bd9',0,-.17,-.02);
+    pg.position.set(-2.6+i*.36,2.2+r*.45,-3.6);pg.userData.p0=pg.position.clone();g.add(pg);plates.push(pg)}
+  const fr=new THREE.Group();fr.position.set(3.9,0,-3.1);g.add(fr);B(fr,1.1,2.3,.85,'#e3eef5',0,0,0);B(fr,.95,2.1,.05,'#fffde7',0,.1,.4);
+  for(let i=0;i<3;i++){B(fr,.95,.03,.4,'#ccc',0,.5+i*.6,.2);for(let j=0;j<3;j++)B(fr,.18,.18,.18,['#ef5350','#66bb6a','#ffffff','#fdd835','#ff7043','#8d6e63'][(i+j)%6],-.3+j*.3,.53+i*.6,.25)}
+  const door=new THREE.Group();door.position.set(-.55,0,.44);fr.add(door);B(door,1.1,2.3,.08,'#d6e4ee',.55,0,0);B(door,.05,.6,.06,'#999',1,1,.07);
+  B(g,.06,2.3,1.2,'#8b5a2b',-4.97,0,-.3);
+  o.pos={keung:[-1.2,0,-2.85,PI*.88],ching:[-4.2,0,-.3,1.2],cat:[1.3,0,1.4,-.5]};o.npcAnim={keung:'chop'};
+  o.fx.plate={init(){plates.forEach(p=>{p.position.copy(p.userData.p0);p.rotation.set(0,0,0)})},rep(i){const p=plates[i%12];if(i>0&&i%12===0)this.init();
+    flyTo(p,new THREE.Vector3(-.6+(i%6)*.3,.98+Math.floor(i/6)*.04,-3.35),.9,.6);tween(.9,k=>p.rotation.x=-PI/2*k);burst(p.position.clone(),'#bbdefb',8)}};
+  o.fx.fridge={live(p){door.rotation.y=-1.8*clamp(p)},rep(){const it=new THREE.Group();B(it,.2,.2,.2,['#ef5350','#66bb6a','#fdd835','#ff7043'][Math.floor(Math.random()*4)],0,-.1,0);floatUp(it,new THREE.Vector3(3.6,1.2,-2.4),1.2)}};
+  return o},
+market(){const g=new THREE.Group(),o={g,bg:'#bfe3ff',avatar:[0,.7],slots:[[1.5,0,1,-.4]],pos:{},fx:{}};
+  grid(g,-8,-20,8,13,2,'#9e9e9e','#8f8f8f');for(let i=0;i<10;i++)B(g,.3,.02,1.2,'#fafafa',0,0,-18+i*2.4);
+  for(let i=0;i<14;i++){const s=i%2?1:-1,h=rnd(5,12);B(g,3,h,3,['#ffcc80','#b0bec5','#ef9a9a','#a5d6a7','#90caf9','#fff59d'][i%6],s*rnd(7,9),0,-20+Math.floor(i/2)*3.4);
+    B(g,.15,1.4,.8,['#ff4081','#00e5ff','#ffea00','#76ff03'][i%4],s*5.4,rnd(3,5),-20+Math.floor(i/2)*3.4)}
+  const street=new THREE.Group();g.add(street);const stalls=[];
+  const goods={veg:['#43a047','#66bb6a','#ef5350','#ff9800','#2e7d32','#c0ca33'],fish:['#90a4ae','#b0bec5','#ff8a65','#90a4ae','#cfd8dc','#ff8a65'],roast:['#8d3b1f','#a0522d','#bf360c','#8d3b1f','#a0522d','#6d2f12'],fruit:['#ff9800','#fdd835','#e53935','#ff9800','#8bc34a','#fdd835']};
+  const aw=[['#2e7d32','#fafafa'],['#1565c0','#fafafa'],['#c62828','#fdd835'],['#ef6c00','#fafafa']];
+  const zs=[5,1.8,-1.4,-4.6,-7.8,-11];const named={};
+  [-1,1].forEach(side=>zs.forEach((z,i)=>{const s=new THREE.Group();s.position.set(side*3.1,0,z);s.rotation.y=side<0?PI/2:-PI/2;street.add(s);stalls.push(s);
+    const type=side<0?(i===2?'veg':i===3?'fish':['fruit','veg'][i%2]):(i===2?'roast':['fruit','fish'][i%2]);named[side+'_'+i]=s;
+    B(s,1.9,.85,1,'#8d6e63',0,0,0);B(s,1.94,.06,1.04,'#5d4037',0,.85,0);if(type==='fish')B(s,1.8,.04,.9,'#e3f2fd',0,.91,0);
+    for(let a=0;a<3;a++)for(let b=0;b<2;b++)B(s,.5,.16,.38,goods[type][a*2+b],-.6+a*.6,.92,-.2+b*.42);
+    for(const x of[-.9,.9])for(const zz of[-.45,.45])B(s,.06,2.3,.06,'#666',x,0,zz);
+    const c=aw[(i+(side>0?1:0))%4];for(let k=0;k<6;k++){const st_=B(s,.33,.06,1.5,c[k%2],-.83+k*.33,2.3,.15);st_.rotation.x=.25}
+    if(type==='roast')for(let k=0;k<4;k++){B(s,.03,.3,.03,'#555',-.6+k*.4,1.8,.4);B(s,.18,.32,.1,k%2?'#a0522d':'#bf360c',-.6+k*.4,1.48,.4)}
+    B(s,1.6,.32,.05,'#c62828',0,2.55,.55)}));
+  let tgt=0,cur=0;o.fx.walk={rep(){tgt+=1.4}};
+  o.update=(t,dt)=>{const p=cur;cur=lerp(cur,tgt,1-Math.exp(-dt*3));const d=cur-p;for(const s of stalls){s.position.z-=d;if(s.position.z<-13)s.position.z+=19.2}};
+  o.pos={veg:[0,0,-.9,-.75,named['-1_2']],siu:[0,0,-.9,.75,named['1_2']],fish:[0,0,-.9,-.75,named['-1_3']]};o.npcAnim={siu:'chop'};
+  o.fx.trade={rep(){const c=new THREE.Group();B(c,.18,.04,.18,'#ffd600',0,0,0);floatUp(c,new THREE.Vector3(0,1.6,.8),1)}};
+  return o},
+bus(){const g=new THREE.Group(),o={g,bg:'#87ceeb',avatar:[0,.7],slots:[[1.25,0,-.6,-PI/2]],pos:{},seated:{long:1,tai:1},fx:{}};
+  B(g,40,.05,60,'#616161',0,-.25,-10);B(g,3.5,.15,9.6,'#5d5d5d',0,-.15,-.6);B(g,.08,.01,9,'#fdd835',-.75,0,-.6);B(g,.08,.01,9,'#fdd835',.75,0,-.6);
+  for(const s of[-1,1]){B(g,.12,1,9.6,'#f0f0f0',s*1.76,0,-.6);B(g,.13,.14,9.6,'#d32f2f',s*1.76,.9,-.6);B(g,.12,.4,9.6,'#f0f0f0',s*1.76,2.25,-.6);
+    for(let z=-5;z<=4;z+=1.5)B(g,.12,1.25,.14,'#dddddd',s*1.76,1,z);
+    for(let z=-2.8;z<=3;z+=1.1){B(g,.55,.42,.85,'#c62828',s*1.4,0,z);B(g,.1,.55,.85,'#b71c1c',s*1.65,.42,z)}
+    B(g,.05,.05,9.6,'#bbbbbb',s*.32,2.42,-.6);for(let z=-4.6;z<=3.8;z+=.7){B(g,.03,.22,.03,'#555',s*.32,2.2,z);B(g,.14,.14,.03,'#fdd835',s*.32,2.04,z)}
+    for(const z of[-3,-.9,1.6])B(g,.07,2.45,.07,'#fbc02d',s*.95,0,z)}
+  B(g,3.5,1,.12,'#eeeeee',0,0,-5.4);B(g,3.5,.2,.12,'#eeeeee',0,2.3,-5.4);B(g,1.1,.9,.6,'#333',-.9,0,-4.9);B(g,.4,.4,.05,'#222',-.9,.95,-4.55);
+  const out=new THREE.Group();g.add(out);const objs=[];
+  for(let i=0;i<16;i++){const s=i%2?1:-1,b=new THREE.Group();const h=rnd(2,7);B(b,rnd(1.5,3),h,2,['#ffcc80','#b0bec5','#ef9a9a','#a5d6a7','#90caf9'][i%5],0,-.25,0);
+    if(i%3===0){B(b,.3,1.2,.3,'#6d4c41',s*-1.5,-.25,.5);B(b,1,1,1,'#43a047',s*-1.5,.9,.5)}b.position.set(s*rnd(4,6),0,-26+Math.floor(i/2)*3.6);out.add(b);objs.push(b)}
+  o.update=(t,dt)=>{for(const b of objs){b.position.z+=dt*6;if(b.position.z>6)b.position.z-=28.8}world.rotation.z=Math.sin(t*1.3)*.012};
+  o.pos={tai:[-.9,0,-4.4,PI],long:[1.3,0,-.6,-PI/2]};return o},
+busstop(){const g=new THREE.Group(),o={g,bg:'#bfe3ff',avatar:[0,.8],slots:[[2,0,-.4,-.4]],pos:{},fx:{}};
+  grid(g,-8,-2,8,4,2,'#cfcfcf','#bdbdbd');B(g,20,.05,5,'#555',0,-.05,-4.5);for(let i=0;i<8;i++)B(g,1,.01,.12,'#fff',-9+i*2.6,0,-4.5);B(g,20,.15,.3,'#999',0,0,-2.05);
+  const sh=new THREE.Group();sh.position.set(-2.8,0,-1.2);g.add(sh);for(const x of[-1.5,1.5])B(sh,.08,2.5,.08,'#607d8b',x,0,-.5);B(sh,3.3,.1,1.3,'#2e7d32',0,2.5,-.1);B(sh,3.2,1.6,.05,'#b3e5fc',0,.5,-.55);B(sh,2.4,.45,.45,'#795548',0,0,-.3);
+  B(g,.08,2.6,.08,'#9e9e9e',2.6,0,-1.4);B(g,.75,.55,.06,'#c62828',2.6,2.3,-1.4);B(g,.6,.4,.07,'#fff',2.6,2.37,-1.4);
+  for(let i=0;i<9;i++)B(g,2.4,rnd(5,14),2,['#ffcc80','#b0bec5','#ef9a9a','#a5d6a7','#90caf9','#fff59d'][i%6],-10+i*2.5,0,-9);
+  const bus=new THREE.Group();g.add(bus);B(bus,5,1.9,1.7,'#d32f2f',0,.25,0);B(bus,4.6,.5,1.72,'#e3f2fd',0,1.2,0);B(bus,5,.12,1.72,'#fafafa',0,2.15,0);for(const x of[-1.6,1.6])for(const z of[-.8,.8])B(bus,.6,.6,.2,'#222',x,0,z);
+  o.update=t=>{bus.position.set(-16+((t*3)%32),0,-4.5)};o.npcAnim={wong:'stretch'};o.pos={wong:[2.1,0,-.5,-.45]};return o},
+cleaning(){const g=new THREE.Group(),o={g,bg:'#fdf3e1',avatar:[0,.5],slots:[[-2,0,0,.4]],pos:{},fx:{}};
+  grid(g,-5,-4,10,8,1,'#e0cda9','#d4bf98');walls(g,10,8,6,'#fdf3e1','#f3e5c9');
+  const wx=-.2;B(g,3.6,2.8,.1,'#ffffff',wx,.5,-3.95);const panes=[];for(let r=0;r<3;r++)for(let c=0;c<4;c++){panes.push(B(g,.78,.78,.04,'#a39e7a',wx-1.24+c*.83,.65+r*.83,-3.89))}
+  B(g,2.2,.8,.8,'#8d6e63',3.4,0,-3.2);B(g,2.2,.5,.2,'#6d4c41',3.4,.8,-3.55);B(g,.35,.4,.35,'#1e88e5',-1.1,0,1.2);B(g,.3,.05,.3,'#90caf9',-1.1,.4,1.2);
+  const stains=[];for(let i=0;i<10;i++){const s=B(g,rnd(.35,.6),.015,rnd(.35,.6),'#6d5a3a',rnd(-3.5,3.5),.001,rnd(-2.5,2.8));s.userData.s0=s.scale.clone();stains.push(s)}
+  const blocks=[];const bc=['#e53935','#1e88e5','#fdd835','#43a047','#8e24aa'];for(let i=0;i<15;i++){const b=B(g,.2,.2,.2,bc[i%5],rnd(-1.4,1.4),0,rnd(1.1,2.2));b.userData.p0=b.position.clone();blocks.push(b)}
+  B(g,.55,.32,.42,'#8d6e63',1.85,0,1.25);
+  o.pos={lok:[1.6,0,.75,-.5],ching:[-2.2,0,.2,.5],dust:[1.2,0,1.8,0]};
+  o.fx.window={init(){panes.forEach(p=>p.material=M('#a39e7a'))},rep(i){const p=panes[i%12];if(i>0&&i%12===0)this.init();p.material=M('#c4ecff');burst(p.position.clone().add(new THREE.Vector3(0,0,.2)),'#e1f5fe',12)}};
+  o.fx.mop={init(){stains.forEach(s=>{s.scale.copy(s.userData.s0);s.visible=true})},rep(i){const s=stains[i%10];if(i>0&&i%10===0)this.init();const s0=s.scale.clone();
+    tween(.6,k=>s.scale.set(s0.x*(1-k)+.001,s0.y,s0.z*(1-k)+.001));burst(s.position.clone(),'#b3e5fc',10);const d=npcs.find(n=>n.key==='dust');if(d){const nx=stains[(i+1)%10];flyTo(d.obj,new THREE.Vector3(nx.position.x+.4,0,nx.position.z),.8,.3)}}};
+  o.fx.pickup={init(){blocks.forEach(b=>{b.position.copy(b.userData.p0);b.visible=true})},rep(i){const b=blocks[i%15];if(i>0&&i%15===0)this.init();flyTo(b,new THREE.Vector3(1.85+rnd(-.1,.1),.3,1.25),1,1,()=>b.visible=false)}};
+  return o},
+harbour(){const g=new THREE.Group(),o={g,bg:'#9ad3ff',fog:[35,90],avatar:[0,.7],slots:[[2,0,0,-.4]],pos:{},fx:{}};
+  grid(g,-10,-2,10,4,2,'#d9cfbf','#cbbfab');B(g,20,.6,.2,'#9e9e9e',0,-.6,-2.2);B(g,120,.1,60,'#2b7bb9',0,-.7,-32);
+  const waves=[];for(let i=0;i<50;i++){waves.push(B(g,rnd(.5,1.2),.06,.18,'#5aa9e6',rnd(-20,20),-.6,rnd(-25,-3)))}
+  for(let i=0;i<40;i++){const h=rnd(2,8),x=-48+i*2.4+rnd(-.4,.4);B(g,rnd(1.6,2.4),h,2,['#b0bec5','#90a4ae','#cfd8dc','#78909c','#9fa8da','#80cbc4'][i%6],x,-.6,-46);if(i%5===0)B(g,.15,1.5,.15,'#eceff1',x,h-.6,-46)}
+  B(g,2.4,13,2.4,'#cfd8dc',6,-.6,-47);B(g,1.6,1.5,1.6,'#b0bec5',6,12.4,-47);for(let i=0;i<9;i++)B(g,11,rnd(6,11),6,i%2?'#5c8a4a':'#6b9a55',-48+i*11,-.6,-56);
+  const mv=new THREE.Group();g.add(mv);const items=[];B(g,20,.08,.08,'#78909c',0,1,-2.1);B(g,20,.06,.06,'#78909c',0,.55,-2.1);
+  for(let i=0;i<20;i++){const p=new THREE.Group();B(p,.08,1,.08,'#607d8b',0,0,0);if(i%5===0){B(p,.14,3.4,.14,'#37474f',0,0,.3);B(p,.5,.25,.3,'#fff59d',0,3.4,.3)}if(i%5===2){B(p,1.4,.12,.45,'#8d6e63',0,.42,.9);B(p,1.4,.4,.08,'#8d6e63',0,.5,.68)}
+    p.position.set(-10+i,0,-2.1);mv.add(p);items.push(p)}
+  const orbMat=new THREE.MeshBasicMaterial({color:'#ffee58'}),orbs=[-1,1].map(s=>{const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.2,0),orbMat.clone());m.material.color.set(s<0?'#ffee58':'#4dd0e1');m.position.set(s*1.8,1.3,.9);m.visible=false;g.add(m);return m});
+  let tgt=0,cur=0;
+  o.update=(t,dt)=>{waves.forEach((w,i)=>w.position.y=-.62+Math.sin(t*1.5+i)*.04);const p=cur;cur=lerp(cur,tgt,1-Math.exp(-dt*3));const d=cur-p;for(const it of items){it.position.x-=d;if(it.position.x<-10)it.position.x+=20}
+    orbs.forEach((m,i)=>{m.rotation.y=t*2;m.position.y=1.3+Math.sin(t*3+i)*.08})};
+  o.fx.walkSea={rep(){tgt+=1.3;burst(new THREE.Vector3(rnd(-1.5,1.5),1.4,1),'#ffee58',8)}};
+  o.fx.orbs={init(){orbs.forEach(m=>{m.visible=true;m.scale.setScalar(1)})},rep(i,s){const m=orbs[s>0?1:0];burst(m.position.clone(),s>0?'#4dd0e1':'#ffee58',16);tween(.6,k=>m.scale.setScalar(k))}};
+  o.pos={lam:[-2,0,.1,.45],hei:[2.2,0,.3,-.45],dog:[1.4,0,1.3,-.3],gull:[1,3.4,-4,0],dolphin:[0,0,-6,0]};o.npcAnim={lam:'taichi',hei:'jog'};
+  return o},
+rooftop(){const g=new THREE.Group(),o={g,bg:'#a7d8ff',avatar:[0,.7],slots:[[2,0,0,-.4],[-3,0,0,.5],[3,0,-.6,-.6],[1.5,0,1,-.4],[-1.4,0,1.4,.2],[-2.4,0,.6,.5]],pos:{},fx:{}};
+  grid(g,-6,-4,12,9,1,'#b9b2a3','#aaa293');B(g,12.4,.9,.25,'#d7ccc8',0,0,-4.1);for(const s of[-1,1])B(g,.25,.9,9,'#d7ccc8',s*6.1,0,.4);
+  for(let i=0;i<12;i++)B(g,rnd(2,4),rnd(1,8),3,['#cfd8dc','#ffe0b2','#c5cae9','#d7ccc8','#b2dfdb'][i%5],-14+i*2.6,-6,-12-rnd(0,8));
+  B(g,1.2,1.4,1.2,'#90a4ae',4.6,.6,-3.3);for(const x of[4.1,5.1])B(g,.1,.6,.1,'#666',x,0,-3.3);
+  B(g,.4,2.3,.4,'#795548',-1.8,0,-1.6);B(g,1.8,.18,.18,'#795548',-1,2.2,-.8).rotation.y=-.6;
+  for(const p of[[-1.8,2.3,-1.6,1.8,1,1.6],[-2.3,3,-1.8,1.2,.7,1.2],[-.5,2.7,-.3,2.2,.4,1],[-1.3,2.9,-.8,1.4,.6,1.2]])B(g,p[3],p[4],p[5],'#4caf50',p[0],p[1],p[2]);
+  for(let i=0;i<10;i++)B(g,.16,.16,.16,'#ff9800',-1.8+rnd(-.9,.9),rnd(2.25,3.2),-1.6+rnd(-.2,.85));
+  const tf=[-1,1].map(s=>{const f=B(g,.2,.2,.2,'#ff9800',s*.36,2.4,.45);f.userData.p0=f.position.clone();B(g,.03,.12,.03,'#5d4037',s*.36,2.6,.45);return f});
+  const basket=B(g,.5,.32,.5,'#c8a165',-2,0,1.1);
+  const flowers=[];const fc=['#ec407a','#ffca28','#ab47bc','#ef5350','#42a5f5','#ff7043'];
+  for(let b=0;b<2;b++){const z=-2.4+b*1.4;B(g,2.6,.5,.7,'#8d6e63',3.4,0,z);B(g,2.5,.05,.6,'#5d4037',3.4,.5,z);
+    for(let i=0;i<6;i++){const x=2.35+i*.42;B(g,.04,.3,.04,'#388e3c',x,.55,z);const fl=new THREE.Group();fl.position.set(x,.88,z);B(fl,.28,.06,.28,fc[(i+b)%6],0,-.03,0);B(fl,.1,.08,.1,'#fff176',0,-.02,0);fl.scale.setScalar(.25);g.add(fl);flowers.push(fl)}}
+  o.pos={fawong:[-2.6,0,.4,.55],bees:[3.3,.8,-1.8,0],keung:[-3.2,0,-.2,.6],lok:[1.6,0,.9,-.4],ching:[2.4,0,.3,-.5],wong:[3.4,0,-.3,-.6],cat:[-1.2,0,1.5,.2]};
+  o.fx.fruit={init(){tf.forEach(f=>{f.position.copy(f.userData.p0);f.scale.setScalar(.2)})},rep(i,s){const f=tf[s>0?1:0];const fly=f.clone();fly.scale.setScalar(.2);g.add(fly);burst(f.position.clone(),'#ffcc80',10);
+    flyTo(fly,new THREE.Vector3(-2+rnd(-.1,.1),.35,1.1),1,1,()=>g.remove(fly));f.scale.setScalar(.002);tween(1.2,k=>f.scale.setScalar(Math.max(.002,.2*k)))}};
+  o.fx.water={init(){flowers.forEach(f=>f.scale.setScalar(.25))},rep(i){const f=flowers[i%12];if(i>0&&i%12===0)this.init();tween(.8,k=>f.scale.setScalar(.25+.85*k));burst(f.position.clone(),'#81d4fa',10)}};
+  let ct=0,falling=[];
+  o.update=(t,dt)=>{if(st.action?.fx==='catch'&&st.phase==='active'){ct+=dt;if(ct>1.4){ct=0;const f=B(g,.2,.2,.2,'#ff9800',rnd(-.6,.6),3,.9);falling.push(f)}}
+    for(let i=falling.length-1;i>=0;i--){const f=falling[i];f.position.y-=dt*1.4;f.rotation.y+=dt*3;if(f.position.y<1.25){burst(f.position.clone(),'#ffcc80',8);g.remove(f);falling.splice(i,1)}}};
+  return o}
+};
+
+/* ======================= AVATAR, NPC MANAGEMENT ======================= */
+let avatar=null,avLabel=null,chair=makeChair('#a1887f');scene.add(chair);
+function buildAvatar(){if(avatar){scene.remove(avatar.root);removeLabel(avLabel)}avatar=makePerson(PLAYERS[save.player].o);scene.add(avatar.root);avLabel=addLabel(avatar.root,PLAYERS[save.player].name,2.1,true);props=[];placeAvatar()}
+let SC=null,npcs=[],props=[];
+function loadScene(name){if(SC&&SC.name===name)return;world.clear();world.rotation.set(0,0,0);clearNPCs();SC=SCENES[name]();SC.name=name;world.add(SC.g);
+  scene.background=new THREE.Color(SC.bg);scene.fog=SC.fog?new THREE.Fog(SC.bg,SC.fog[0],SC.fog[1]):null;placeAvatar()}
+function placeAvatar(){if(!SC||!avatar)return;avatar.root.position.set(SC.avatar[0],0,SC.avatar[1])}
+function clearNPCs(){npcs.forEach(n=>{n.obj.parent&&n.obj.parent.remove(n.obj);removeLabel(n.label)});npcs=[]}
+function makeNPC(key,seated){const d=NPCS[key];let r;
+  if(d.type==='person'){const av=makePerson(d.o);const n={av,obj:av.root,h:seated?1.65:2.05,seated,seed:Math.random()*9};
+    if(seated){const c=makeChair('#6d4c41');av.root.add(c)}r=n}
+  else r={cat:makeCat,bird:makeBird,robot:makeRobot,dog:makeDog,sprite:makeSprite,gulls:makeGulls,dolphin:makeDolphin,bees:makeBees}[d.type]();
+  r.key=key;r.type=d.type;r.waveT=0;return r}
+function setupNPCs(keys){clearNPCs();let si=0;keys.forEach(k=>{const p=SC.pos[k]||SC.slots[si++%SC.slots.length];const n=makeNPC(k,!!SC.seated?.[k]);
+  n.obj.position.set(p[0],p[1],p[2]);n.obj.rotation.y=p[3]||0;if(typeof p[4]==='number')n.obj.scale.setScalar(p[4]);n.obj.userData.y0=p[1];
+  (p[4]&&typeof p[4]==='object'?p[4]:world).add(n.obj);n.anim=SC.npcAnim?.[k];n.label=addLabel(n.obj,NPCS[k].name,n.h);npcs.push(n)})}
+const CHEERS={person:['好嘢！','好叻呀！','加油！','做得好！','繼續努力！'],cat:['喵～！','喵喵！'],bird:['吱吱！'],robot:['數據完美！','動作標準！'],dog:['汪汪！'],sprite:['乾淨晒！'],gulls:['嘎嘎！'],dolphin:['啾啾！'],bees:['嗡嗡～']};
+function cheer(){if(!npcs.length)return;const n=npcs[Math.floor(Math.random()*npcs.length)];n.waveT=1.6;const c=CHEERS[n.type]||CHEERS.person;talk(n.label,c[Math.floor(Math.random()*c.length)],1800)}
+function updNPCs(t,dt){for(const n of npcs){if(n.av){const av=n.av;resetPose(av);if(n.seated)seatPose(av);const ph=t+n.seed;av.torso.rotation.z=Math.sin(ph*1.2)*.03;av.head.rotation.y=Math.sin(ph*.7)*.25;
+    switch(n.anim){case 'chop':av.sh[1].rotation.x=-.9;av.el[1].rotation.x=-.5+Math.sin(t*10)*.35;av.sh[0].rotation.x=-.6;av.el[0].rotation.x=-.6;break;
+      case 'stretch':av.sh[0].rotation.x=av.sh[1].rotation.x=-2.9;av.torso.rotation.z=Math.sin(t*1.2)*.22;break;
+      case 'taichi':av.sh[0].rotation.x=-1.3+Math.sin(t)*.4;av.sh[1].rotation.x=-1.3+Math.sin(t+1.5)*.4;av.el[0].rotation.x=av.el[1].rotation.x=-.6;av.pelvis.position.y=.9;for(let i=0;i<2;i++){av.hip[i].rotation.x=-.2;av.kn[i].rotation.x=.4;av.an[i].rotation.x=-.2}break;
+      case 'jog':{const s=Math.sin(t*7);av.hip[0].rotation.x=-.7*Math.max(0,s);av.kn[0].rotation.x=1*Math.max(0,s);av.hip[1].rotation.x=-.7*Math.max(0,-s);av.kn[1].rotation.x=1*Math.max(0,-s);
+        av.sh[0].rotation.x=.6*s;av.sh[1].rotation.x=-.6*s;av.el[0].rotation.x=av.el[1].rotation.x=-1.4;av.pelvis.position.y=.96+Math.abs(s)*.04;break}}
+    if(n.waveT>0){n.waveT-=dt;av.sh[1].rotation.set(0,0,2.7);av.el[1].rotation.z=Math.sin(t*12)*.4;if(!n.seated)av.pelvis.position.y+=Math.abs(Math.sin(t*8))*.05}}
+  else{n.upd(t,dt);if(n.waveT>0){n.waveT-=dt;n.obj.position.y=(n.obj.userData.y0||0)+Math.abs(Math.sin(t*10))*.15}}}
+  if(st.action?.fx==='catcircle'){const c=npcs.find(n=>n.key==='cat');if(c){const a=t*.8,ax=SC.avatar[0],az=SC.avatar[1];c.obj.position.set(ax+Math.cos(a)*1.15,0,az+Math.sin(a)*1.15);c.obj.rotation.y=-a}}}
+
+/* ---------- props ---------- */
+function clearProps(){props.forEach(p=>p.obj.parent&&p.obj.parent.remove(p.obj));props=[]}
+function addProps(kind){clearProps();if(!kind||!avatar)return;const av=avatar;const add=(parent,obj,live)=>{parent.add(obj);props.push({obj,live})};
+  const grp=()=>new THREE.Group();
+  if(kind==='teapot'){const a=grp();B(a,.22,.16,.18,'#eeeeee',0,-.52,.05);B(a,.04,.04,.14,'#eeeeee',0,-.44,.18);B(a,.06,.04,.06,'#bdbdbd',0,-.36,.05);add(av.el[1],a);const b=grp();B(b,.1,.1,.1,'#ffffff',0,-.46,.04);add(av.el[0],b)}
+  if(kind==='cushion'){const m=new THREE.Mesh(geo,new THREE.MeshLambertMaterial({color:'#ffca28',emissive:'#ff6f00',emissiveIntensity:0}));m.scale.set(.18,.24,.32);m.position.set(0,-.1,.3);
+    add(av.pelvis,m,p=>{m.material.emissiveIntensity=p*.9;m.scale.x=.18-.06*p})}
+  if(kind==='shield'){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.6,1),new THREE.MeshBasicMaterial({color:'#4dd0e1',transparent:true,opacity:.2,depthWrite:false}));m.position.set(0,.3,.35);
+    add(av.torso,m,p=>{m.scale.setScalar(.25+1.1*p);m.material.opacity=.08+.35*p;m.rotation.y+=.03})}
+  if(kind==='bags')for(let i=0;i<2;i++){const a=grp();B(a,.03,.12,.03,'#e53935',0,-.52,0);B(a,.26,.28,.14,'#e53935',0,-.78,0);B(a,.06,.14,.06,'#43a047',.05,-.56,0);add(av.el[i],a)}
+  if(kind==='cloth')for(let i=0;i<2;i++){const a=grp();B(a,.18,.04,.18,'#ffeb3b',0,-.46,.06);add(av.el[i],a)}
+  if(kind==='can'){const a=grp();B(a,.26,.22,.16,'#43a047',0,-.66,.02);B(a,.04,.04,.2,'#43a047',0,-.56,.16);B(a,.03,.14,.03,'#2e7d32',0,-.48,0);add(av.el[1],a)}
+  if(kind==='mop'){const a=grp();const stick=B(a,.05,1.25,.05,'#8d6e63',0,0,0);stick.position.set(0,.55,.1);stick.rotation.x=-.56;B(a,.5,.08,.18,'#90caf9',0,0,.4);
+    add(av.root,a,p=>{a.position.set(0,0,.55+.55*p)})}}
+
+/* ---------- avatar animation ---------- */
+function applyPose(av,anim,p,side,t,seated,aux){resetPose(av);const S=side>0?1:0,O=1-S,sg=[-1,1];if(seated)seatPose(av);
+  const both=f=>{for(let i=0;i<2;i++)f(i,sg[i])};
+  const chairHand=()=>{av.sh[0].rotation.set(-.2,0,-.5);av.el[0].rotation.x=-.3};
+  switch(anim){
+  case 'idle':av.torso.rotation.x=Math.sin(t*1.5)*.02;break;
+  case 'wave':av.sh[1].rotation.set(0,0,2.6+Math.sin(t*6)*.25);av.el[1].rotation.z=Math.sin(t*8)*.4;break;
+  case 'kneeLift':av.hip[S].rotation.x=-PI/2-.5*p;av.kn[S].rotation.x=PI/2+.5*p;break;
+  case 'overhead':both((i,s)=>{av.sh[i].rotation.set(-2.95*p,0,s*.12*p);av.el[i].rotation.x=-.3*(1-p)});break;
+  case 'ankle':both(i=>{av.an[i].rotation.x=aux%2?.4*p:-.55*p});break;
+  case 'push':both((i,s)=>{av.sh[i].rotation.set(lerp(-.35,-1.57,p),0,0);av.el[i].rotation.set(lerp(-2.1,0,p),-s*.25*(1-p),0)});break;
+  case 'twist':av.torso.rotation.y=side*.65*p;av.head.rotation.y=side*.2*p;both(i=>{av.sh[i].rotation.x=-.6;av.el[i].rotation.x=-1.1});break;
+  case 'curl':both(i=>{av.sh[i].rotation.set(-.05,0,0);av.el[i].rotation.x=-2.3*p});break;
+  case 'kick':av.kn[S].rotation.x=PI/2*(1-p);av.an[S].rotation.x=-.3*p;both(i=>{av.sh[i].rotation.set(.2,0,[-1,1][i]*.2);av.el[i].rotation.x=0});break;
+  case 'squeeze':both((i,s)=>{av.hip[i].rotation.z=s*.25*(1-p)+s*.03});both(i=>{av.sh[i].rotation.set(.15,0,[-1,1][i]*.15);av.el[i].rotation.x=0});break;
+  case 'palm':both((i,s)=>{av.sh[i].rotation.set(-.45,0,0);av.el[i].rotation.set(-1.55,-s*(.6+.4*p)+Math.sin(t*30)*.02*p,0)});break;
+  case 'heelRaise':av.pelvis.position.y+=.09*p;both(i=>av.an[i].rotation.x=.45*p);chairHand();av.sh[1].rotation.x=-2.6*p;break;
+  case 'row':both((i,s)=>{av.sh[i].rotation.set(lerp(-1.5,.35,p),0,s*.35*p);av.el[i].rotation.x=lerp(0,-1.7,p)});av.torso.rotation.x=-.06*p;break;
+  case 'sideLeg':av.hip[S].rotation.z=side*.5*p;av.torso.rotation.z=-side*.04*p;chairHand();break;
+  case 'march':case 'swingMarch':{const a=anim==='march'?.45:1.0;av.hip[S].rotation.x=-1.3*p;av.kn[S].rotation.x=1.4*p;av.sh[S].rotation.x=.6*a*p;av.sh[O].rotation.x=-a*p;
+    if(anim==='march')chairHand();break}
+  case 'sitStand':for(let i=0;i<2;i++){av.hip[i].rotation.x=-PI/2*(1-p);av.kn[i].rotation.x=PI/2*(1-p)}av.pelvis.position.y=lerp(.54,.96,p);av.pelvis.position.z=.42*p;
+    av.torso.rotation.x=.5*Math.sin(PI*p);both((i,s)=>{av.sh[i].rotation.set(-1,0,0);av.el[i].rotation.set(-1.45,-s*1.25,0)});break;
+  case 'singleLeg':av.hip[S].rotation.x=-.25*p;av.kn[S].rotation.x=1.3*p;chairHand();av.sh[1].rotation.z=.3;break;
+  case 'armUp':av.sh[S].rotation.set(-3*p,0,side*.05);av.el[S].rotation.x=-.1;if(S===1)chairHand();break;
+  case 'backKick':av.hip[S].rotation.x=.5*p;av.kn[S].rotation.x=.1*p;av.torso.rotation.x=.08*p;chairHand();break;
+  case 'circle':{const f=p*2*PI;both((i,s)=>{av.sh[i].rotation.set(-1.9+.8*Math.sin(f),0,s*(.45+.45*Math.cos(f)))});break}
+  case 'lungePush':av.hip[0].rotation.x=-.45;av.kn[0].rotation.x=.6;av.an[0].rotation.x=-.15;av.hip[1].rotation.x=.35;av.kn[1].rotation.x=.3;av.an[1].rotation.x=-.65;av.pelvis.position.y=.88;
+    both((i,s)=>{av.sh[i].rotation.set(lerp(-.4,-1.45,p),0,0);av.el[i].rotation.set(lerp(-1.6,-.1,p),-s*.2*(1-p),0)});break;
+  case 'squat2':both(i=>{av.hip[i].rotation.x=-1.1*p;av.kn[i].rotation.x=1.7*p;av.an[i].rotation.x=-.6*p;av.sh[i].rotation.x=-1.35*p});av.pelvis.position.y=.96-.3*p;av.pelvis.position.z=-.17*p;av.torso.rotation.x=.45*p;break;
+    case 'squat':both(i=>{av.hip[i].rotation.x=-1.1*p;av.kn[i].rotation.x=1.7*p;av.an[i].rotation.x=-.6*p});av.pelvis.position.y=.96-.3*p;av.pelvis.position.z=-.17*p;av.torso.rotation.x=.45*p;av.sh[S].rotation.x=-1*p;break;
+  case 'sideStep':av.pelvis.position.x=side*.55*p;av.hip[S].rotation.z=side*.25*p;av.hip[O].rotation.z=-side*.1*p;av.sh[S].rotation.z=side*1.4*p;break;
+  case 'tpose':both((i,s)=>{av.sh[i].rotation.z=s*1.55*p});av.torso.rotation.x=-.04*Math.sin(t*1.2);break;
+  case 'reachHigh':av.sh[S].rotation.set(-3.05*p,0,0);av.pelvis.position.y+=.07*p;both(i=>av.an[i].rotation.x=.4*p);break;
+  case 'hinge':av.torso.rotation.x=.9*p;av.pelvis.position.z=-.12*p;av.pelvis.position.y=.96-.05*p;both(i=>{av.hip[i].rotation.x=-.25*p;av.kn[i].rotation.x=.4*p;av.an[i].rotation.x=-.15*p;av.sh[i].rotation.x=-.9*p});break;
+  case 'catch':av.hip[S].rotation.x=-.25*p;av.kn[S].rotation.x=1.3*p;av.sh[1].rotation.set(-1.2,0,.5*Math.sin(t*1.6));av.el[1].rotation.x=-.5;av.sh[0].rotation.z=-.4;break;}}
+
+/* ======================= CAMERA / POSE DETECTION ======================= */
+const video=$('#video'),camView=$('#camView'),cctx=camView.getContext('2d');
+const cam={on:false,ready:false,lm:null,wl:null,f:null,lastVT:-1,lastSeen:0,landmarker:null};
+async function startCamera(){const s=$('#camStatus');try{s.textContent='📷 正在開啟鏡頭…';
+  const stream=await navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false});video.srcObject=stream;await video.play();
+  s.textContent='🧠 正在載入 AI 動作偵測模型（第一次可能需要十幾秒）…';
+  const V='https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';const {PoseLandmarker,FilesetResolver}=await import(V+'/vision_bundle.mjs');
+  const fs=await FilesetResolver.forVisionTasks(V+'/wasm');const opt=d=>({baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:d},runningMode:'VIDEO',numPoses:1});
+  try{cam.landmarker=await PoseLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){cam.landmarker=await PoseLandmarker.createFromOptions(fs,opt('CPU'))}
+  cam.on=cam.ready=true;s.textContent='✅ 鏡頭同 AI 已準備好';return true}
+  catch(e){console.error(e);s.textContent='⚠️ 無法開啟鏡頭或載入模型（'+(e.message||e)+'），已轉用按鍵模式。';return false}}
+function mid(a,b){return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,z:(a.z+b.z)/2}}
+const d2=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function ang3(a,b,c){const u=[a.x-b.x,a.y-b.y,a.z-b.z],w=[c.x-b.x,c.y-b.y,c.z-b.z];const d=(u[0]*w[0]+u[1]*w[1]+u[2]*w[2])/((Math.hypot(...u)*Math.hypot(...w))||1);return Math.acos(clamp(d,-1,1))*R2D}
+function feats(lm,wl){const sh=mid(lm[11],lm[12]),hp=mid(lm[23],lm[24]);const torso=d2(sh,hp)||.25;const wsh=mid(wl[11],wl[12]),whp=mid(wl[23],wl[24]);
+  const vx=wsh.x-whp.x,vy=wsh.y-whp.y,vz=wsh.z-whp.z;return{lm,wl,sh,hp,torso,shW:d2(lm[11],lm[12])||.1,lean:Math.atan2(sh.x-hp.x,hp.y-sh.y)*R2D,wsh,whp,incline:Math.acos(clamp(-vy/(Math.hypot(vx,vy,vz)||1),-1,1))*R2D}}
+function detect(now){if(!cam.ready||video.readyState<2||video.currentTime===cam.lastVT)return;cam.lastVT=video.currentTime;
+  const r=cam.landmarker.detectForVideo(video,now);if(r.landmarks&&r.landmarks.length){const L=r.landmarks[0],W=r.worldLandmarks[0];
+    if(!cam.lm){cam.lm=L.map(p=>({...p}));cam.wl=W.map(p=>({...p}))}else{const k=.55;for(let i=0;i<33;i++){for(const c of['x','y','z']){cam.lm[i][c]=lerp(cam.lm[i][c],L[i][c],k);cam.wl[i][c]=lerp(cam.wl[i][c],W[i][c],k)}cam.lm[i].visibility=L[i].visibility}}
+    cam.f=feats(cam.lm,cam.wl);cam.lastSeen=now}else if(now-cam.lastSeen>600){cam.f=null;cam.lm=null}}
+const CONN=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32],[0,11],[0,12]];
+function drawCam(){if(!cam.on)return;const W=camView.width,H=camView.height;cctx.save();cctx.translate(W,0);cctx.scale(-1,1);cctx.drawImage(video,0,0,W,H);
+  if(cam.lm){cctx.strokeStyle='#76ff03';cctx.lineWidth=4;for(const[a,b]of CONN){cctx.beginPath();cctx.moveTo(cam.lm[a].x*W,cam.lm[a].y*H);cctx.lineTo(cam.lm[b].x*W,cam.lm[b].y*H);cctx.stroke()}
+    cctx.fillStyle='#ffeb3b';for(const i of[0,11,12,13,14,15,16,23,24,25,26,27,28])cctx.fillRect(cam.lm[i].x*W-4,cam.lm[i].y*H-4,8,8)}cctx.restore()}
+
+/* leg movements are harder to see on a front camera, so they need only ~55% of the nominal range */
+const LEG_DET=new Set(['kneeLift','ankle','kick','squeeze','heelRaise','sideLeg','march','sitStand','singleLeg','backKick','squat','swingMarch','sideStep','catch']);
+const LEG_BOOST=1.8;
+/* person's right side (landmarks 12,14,16,24,26,28) => screen right (+1) */
+const neckD=f=>f.sh.y-f.lm[0].y;
+const DET={
+ kneeLift(f,b){const l=(b.lm[25].y-f.lm[25].y)/f.torso,r=(b.lm[26].y-f.lm[26].y)/f.torso;return{v:Math.max(l,r)/.13,side:r>l?1:-1,warn:Math.abs(f.lean-b.lean)>14?'請保持上身坐直，唔好向後挨':null}},
+ overhead(f,b){const k=f.torso*.95,l=(f.lm[11].y-f.lm[15].y)/k,r=(f.lm[12].y-f.lm[16].y)/k;return{v:Math.min(l,r),side:1,warn:Math.max(l,r)>.5&&Math.abs(l-r)>.35?'雙手一齊舉高，左右要對稱':null}},
+ ankle(f,b){const t=f.torso,he=Math.max(b.lm[29].y-f.lm[29].y,b.lm[30].y-f.lm[30].y)/t,to=Math.max(b.lm[31].y-f.lm[31].y,b.lm[32].y-f.lm[32].y)/t;return{v:Math.max(he,to)/.06,side:1,warn:Math.abs(f.lean-b.lean)>12?'上身保持坐直':null}},
+ push(f,b){const w=f.wl,l=ang3(w[11],w[13],w[15]),r=ang3(w[12],w[14],w[16]);const fw=((w[11].z-w[15].z)+(w[12].z-w[16].z))/2;const ap=(Math.min(l,r)-95)/(160-95),fp=(fw-.05)/.33;
+   const hy=Math.abs((w[15].y+w[16].y)/2-(w[11].y+w[12].y)/2);const v=Math.min(ap,fp);return{v,side:1,warn:v>.5&&hy>.2?'雙手保持喺胸口高度水平推出':null}},
+ twist(f,b){const ang=(w,i,j)=>Math.atan2(w[j].z-w[i].z,w[j].x-w[i].x)*R2D;const wrap=d=>((d+540)%360)-180;const d=wrap(ang(f.wl,11,12)-ang(b.wl,11,12)),h=wrap(ang(f.wl,23,24)-ang(b.wl,23,24));
+   const wr=1-f.shW/b.shW;return{v:Math.max(Math.abs(d)/35,wr/.22),side:d>0?1:-1,warn:Math.abs(h)>15?'保持臀部同雙腳唔郁，只轉上身':null}},
+ curl(f,b,weighted){const w=f.wl,l=ang3(w[11],w[13],w[15]),r=ang3(w[12],w[14],w[16]);const pl=(160-l)/100,pr=(160-r)/100;const ul=ang3(w[23],w[11],w[13]),ur=ang3(w[24],w[12],w[14]);
+   let warn=Math.max(ul,ur)>40?'手肘貼近身體，唔好甩手借力':null;if(weighted&&!warn){if(Math.abs(pl-pr)>.45)warn='雙手一齊上落，保持對稱';else if(Math.abs(f.lean-b.lean)>8)warn='身體保持穩定，唔好前後搖'}
+   return{v:(pl+pr)/2,side:pr>pl?1:-1,warn}},
+ curlW(f,b){return DET.curl(f,b,true)},
+ kick(f,b){const w=f.wl,wb=b.wl;const side=(h,k,a)=>{const g=ang3(w[h],w[k],w[a]),g0=ang3(wb[h],wb[k],wb[a]);const pa=(g-g0)/Math.max(30,165-g0);
+     const al=(b.lm[a].y-f.lm[a].y)/Math.max(.02,b.lm[a].y-b.lm[k].y);return Math.max(pa,al/.8)};const l=side(23,25,27),r=side(24,26,28);return{v:Math.max(l,r),side:r>l?1:-1,warn:Math.abs(f.lean-b.lean)>14?'上身保持坐直，唔好向後挨':null}},
+ squeeze(f,b){const d=d2(f.lm[25],f.lm[26]),d0=d2(b.lm[25],b.lm[26]);return{v:(1-d/d0)/.2,side:1,warn:null}},
+ palm(f,b){const w=f.wl,dw=Math.hypot(w[15].x-w[16].x,w[15].y-w[16].y,w[15].z-w[16].z);const mx=(f.lm[15].x+f.lm[16].x)/2,hy=(f.lm[15].y+f.lm[16].y)/2;
+   const atChest=hy>f.sh.y-.15*f.torso&&hy<f.hp.y,cent=Math.abs(mx-f.sh.x)/f.shW<.5;const v=clamp((.3-dw)/.18,0,1.2)*(atChest?1:.4)*(cent?1:.6);
+   return{v,side:1,warn:neckD(f)<neckD(b)*.8?'膊頭放鬆向下沉，唔好聳膊':null}},
+ heelRaise(f,b){const up=((b.lm[0].y-f.lm[0].y)+(b.sh.y-f.sh.y))/2/f.torso;return{v:up/.08,side:1,warn:Math.abs(f.lean-b.lean)>8?'身體保持挺直，唔好前傾':null}},
+ row(f,b){const w=f.wl,wb=b.wl;const e=((w[13].z-w[11].z)+(w[14].z-w[12].z))/2,e0=((wb[13].z-wb[11].z)+(wb[14].z-wb[12].z))/2;
+   const sp=Math.abs(f.lm[13].x-f.lm[14].x)/f.shW-Math.abs(b.lm[13].x-b.lm[14].x)/b.shW;return{v:Math.max((e-e0)/.3,sp/.5),side:1,warn:(f.wsh.z-b.wsh.z)<-.08?'挺胸，膊頭向後，唔好寒背':null}},
+ sideLeg(f,b){const a=(F,i,j)=>Math.abs(Math.atan2(F.lm[j].x-F.lm[i].x,F.lm[j].y-F.lm[i].y))*R2D;const l=(a(f,23,27)-a(b,23,27))/22,r=(a(f,24,28)-a(b,24,28))/22;
+   return{v:Math.max(l,r),side:r>l?1:-1,warn:Math.abs(f.lean-b.lean)>10?'上身保持挺直，唔好側傾':null}},
+ march(f,b){const l=(b.lm[25].y-f.lm[25].y)/f.torso,r=(b.lm[26].y-f.lm[26].y)/f.torso;return{v:Math.max(l,r)/.28,side:r>l?1:-1,warn:Math.abs(f.lean-b.lean)>12?'身體保持挺直':null}},
+ sitStand(f,b){const v=(b.hp.y-f.hp.y)/(b.torso*.55);const kd=d2(f.lm[25],f.lm[26]),ad=d2(f.lm[27],f.lm[28]);return{v,side:1,warn:v>.5&&kd<ad*.7?'膝頭唔好向內夾，要對準腳尖':null}},
+ singleLeg(f,b){const dl=((f.lm[28].y-f.lm[27].y)-(b.lm[28].y-b.lm[27].y))/f.torso;return{v:Math.abs(dl)/.12,side:dl>0?-1:1,warn:Math.abs(f.lean-b.lean)>8?'身體保持穩定，唔好左搖右擺':null}},
+ armUp(f,b){const k=f.torso*.95,l=(f.lm[11].y-f.lm[15].y)/k,r=(f.lm[12].y-f.lm[16].y)/k;return{v:Math.max(l,r),side:r>l?1:-1,warn:Math.abs(f.lm[11].y-f.lm[12].y)/f.shW>.22?'膊頭放鬆保持水平，唔好聳膊':null}},
+ backKick(f,b){const w=f.wl,wb=b.wl;const s=(a)=>Math.max((w[a].z-wb[a].z)/.25,(b.lm[a].y-f.lm[a].y)/f.torso/.15);const l=s(27),r=s(28);return{v:Math.max(l,r),side:r>l?1:-1,warn:(f.wsh.z-b.wsh.z)>.08?'腰唔好向後拗，保持身體挺直':null}},
+ lungePush(f,b){const r=DET.push(f,b);return{v:r.v,side:1,warn:Math.abs(f.lean-b.lean)>12||f.incline>25?'上身保持直立':r.warn}},
+ squat(f,b){return{v:(f.hp.y-b.hp.y)/(b.torso*.35),side:1,warn:f.incline>40?'背部挺直，唔好寒背':null}},
+ swingMarch(f,b){return DET.march(f,b)},
+ sideStep(f,b){const dx=(f.hp.x-b.hp.x)/b.shW;return{v:Math.abs(dx),side:dx>0?-1:1,warn:null}},
+ tpose(f,b){const arm=(s,w)=>Math.abs(f.lm[w].x-f.lm[s].x)/(f.torso*.95)*(1-clamp(Math.abs(f.lm[w].y-f.lm[s].y)/f.torso*1.8));return{v:Math.min(arm(11,15),arm(12,16)),side:1,warn:neckD(f)<neckD(b)*.8?'膊頭放鬆，唔好聳膊':null}},
+ reachHigh(f,b){const k=f.torso*1.05,l=(f.lm[11].y-f.lm[15].y)/k,r=(f.lm[12].y-f.lm[16].y)/k;return{v:Math.max(l,r),side:r>l?1:-1,warn:Math.abs(f.lean-b.lean)>12?'保持平衡，唔好側傾':null}},
+ hinge(f,b){const v=(f.incline-b.incline)/40;const neck=ang3(f.whp,f.wsh,f.wl[0]);return{v,side:1,warn:v>.4&&neck<140?'背部保持平直，唔好彎腰':null}},
+ catch(f,b){return DET.singleLeg(f,b)}
+};
+
+/* ======================= MICRO:BIT ROBOT (Web Serial) ======================= */
+class SerialBot{
+  constructor(label,cls){this.label=label;this.cls=cls;this.port=null;this.reader=null;this.writer=null;this.ok=false;this.buf='';this.waiters=[];this.busy=false;this.lastPose=-1;this.lastPoseT=0}
+  updBtn(t){$$('.'+this.cls).forEach(b=>{b.classList.toggle('on',this.ok);b.textContent=t||(this.ok?`${this.label}：已連接 ✅`:`${this.label}：撳此連接`)})}
+  async connect(other){if(!('serial' in navigator)){alert('呢個瀏覽器唔支援 Web Serial，請用電腦版 Chrome 或 Edge 開啟。');return}
+    try{const port=await navigator.serial.requestPort({filters:[{usbVendorId:0x0d28}]});
+      if(other&&port===other.port){alert(`呢個 micro:bit 已經連咗做「${other.label}」，請揀另一個。`);return}
+      await port.open({baudRate:115200});this.port=port;this.buf='';
+      const enc=new TextEncoderStream();enc.readable.pipeTo(port.writable).catch(()=>{});this.writer=enc.writable.getWriter();this.ok=true;this.readLoop(port);
+      this.updBtn('⏳ 連接中…');const pong=await this.send('PING','PONG',3000);this.updBtn();
+      say(pong?`${this.label}已連接`:'已連接，但機械人未有回應，請檢查 micro:bit 程式');if(!pong)alert('已連接 micro:bit，但收唔到回應。請確認已燒錄新嘅 elderlyrobot-serial.hex。')}
+    catch(e){console.warn(e);this.updBtn()}}
+  async readLoop(port){const dec=new TextDecoderStream();port.readable.pipeTo(dec.writable).catch(()=>{});const reader=dec.readable.getReader();this.reader=reader;
+    try{for(;;){const{value,done}=await reader.read();if(done)break;this.buf+=value;let i;
+      while((i=this.buf.indexOf('\n'))>=0){const line=this.buf.slice(0,i).trim();this.buf=this.buf.slice(i+1);if(line)this.onLine(line)}}}catch(e){}
+    this.lost()}
+  onLine(line){this.waiters=this.waiters.filter(w=>{if(line.startsWith(w.prefix)){w.res(true);return false}return true})}
+  send(cmd,expect,timeout){return new Promise(async res=>{if(!this.ok)return res(false);let w=null;
+    if(expect){w={prefix:expect,res};this.waiters.push(w);setTimeout(()=>{const i=this.waiters.indexOf(w);if(i>=0){this.waiters.splice(i,1);res(false)}},timeout)}
+    this.busy=true;try{await this.writer.write(cmd+'\n')}catch(e){res(false)}this.busy=false;if(!expect)res(true)})}
+  /* streaming: skip if a write is still pending, resend unchanged value at most every 0.5 s */
+  pose(p,now){if(!this.ok||this.busy)return;const v=Math.round(clamp(p)*100);if((v===this.lastPose&&now-this.lastPoseT<500)||now-this.lastPoseT<60)return;
+    this.lastPose=v;this.lastPoseT=now;this.send('POSE,'+v)}
+  lost(){if(!this.ok&&!this.port)return;this.ok=false;this.port=null;this.waiters.forEach(w=>w.res(false));this.waiters=[];this.updBtn()}
+  async disconnect(){const p=this.port;this.ok=false;try{await this.reader?.cancel()}catch(e){}try{await this.writer?.close()}catch(e){}try{await p?.close()}catch(e){}this.port=null;this.updBtn()}
+}
+const robot=new SerialBot('🤖 教練機械人','btnRobot'),robot2=new SerialBot('🪞 鏡像機械人','btnRobot2');
+navigator.serial?.addEventListener('disconnect',e=>{for(const r of[robot,robot2])if(e.target===r.port)r.lost()});
+
+/* ======================= SQUAT PRACTICE (2 robots) ======================= */
+const SQ_SPEED={slow:{t:'🐢 慢',d:3,h:1,u:3,r:1.5},mid:{t:'🚶 中',d:2.4,h:.8,u:2.4,r:1},fast:{t:'🏃 快',d:1.8,h:.5,u:1.8,r:.8}};
+const sq={speed:'slow',n:10,coach:null,coachLabel:null,avName:null};
+const sqAction=()=>A({id:'SQ',name:'深蹲練習',det:'squat',reps:sq.n,sets:1,pose:'stand',chair:'none',npcs:[],prog:'深蹲',squatMode:true,
+  how:'雙腳與膊頭同寬，屁股慢慢向後坐、膝頭唔好超過腳尖，背部挺直；跟住左邊教練機械人嘅節奏，睇吓右邊鏡像機械人同教練有冇分別。'});
+function renderSquatSetup(){st.phase='map';
+  $('#sqCamBtn').textContent=st.mode==='camera'?'📷 鏡頭模式（撳轉按鍵）':'🖐 按鍵模式（撳開鏡頭）';
+  $('#sqCamTxt').textContent=st.mode==='camera'?'鏡像機械人會跟住你嘅真實動作':'⚠️ 冇鏡頭，鏡像機械人只會跟住按鍵郁，建議開鏡頭';
+  $('#sqSpeeds').innerHTML=Object.entries(SQ_SPEED).map(([k,v])=>`<button class="btn small blue opt ${sq.speed===k?'sel':''}" data-sp="${k}">${v.t}</button>`).join(' ');
+  $('#sqReps').innerHTML=[5,10,15].map(n=>`<button class="btn small blue opt ${sq.n===n?'sel':''}" data-n="${n}">${n} 次</button>`).join(' ');
+  $$('#sqSpeeds [data-sp]').forEach(b=>b.onclick=()=>{sq.speed=b.dataset.sp;renderSquatSetup()});$$('#sqReps [data-n]').forEach(b=>b.onclick=()=>{sq.n=+b.dataset.n;renderSquatSetup()});
+  robot.updBtn();robot2.updBtn();show('scrSquat')}
+function startSquat(){if(!st.session){st.session={date:today(),falls:0};save.sessions.push(st.session);persist()}
+  loadScene('harbour');clearNPCs();clearProps();st.action=sqAction();resetActionState();
+  Object.assign(st,{sqT:0,sqC:0,sqSync:0,sqSyncT:0,sqTip:'',sqBadT:0,sqSaid:0,sqUi:0});
+  if(!sq.coach){sq.coach=makePerson({skin:'#cfd8dc',hair:'#78909c',shirt:'#9575cd',pants:'#546e7a',shoes:'#37474f',bald:true});scene.add(sq.coach.root);sq.coachLabel=addLabel(sq.coach.root,'🤖 教練機械人',2.1)}
+  sq.coach.root.position.set(SC.avatar[0]-1.1,0,SC.avatar[1]);sq.coach.root.rotation.y=.7;avatar.root.position.set(SC.avatar[0]+1.1,0,SC.avatar[1]);avatar.root.rotation.y=-.7;
+  const nm=avLabel.el.querySelector('.nm');if(sq.avName==null)sq.avName=nm.textContent;nm.textContent=`🪞 ${P().name}（鏡像）`;
+  robot.send('POSE,0');robot2.send('POSE,0');
+  say(`深蹲練習。跟住左邊教練機械人慢慢做，右邊鏡像機械人會跟住你郁，睇吓兩隻有冇分別。`);beginAction()}
+function sqCleanup(){if(sq.coach){scene.remove(sq.coach.root);removeLabel(sq.coachLabel);sq.coach=null}
+  if(sq.avName!=null){avLabel.el.querySelector('.nm').textContent=sq.avName;sq.avName=null}$('#sqPanel').style.display='none';if(avatar)avatar.root.rotation.y=0;placeAvatar()}
+/* coach depth 0..1 along a slow down / hold / up / rest cycle */
+function sqCoachP(t){const s=SQ_SPEED[sq.speed],k=t%(s.d+s.h+s.u+s.r),e=x=>(1-Math.cos(PI*x))/2;
+  return k<s.d?e(k/s.d):k<s.d+s.h?1:k<s.d+s.h+s.u?1-e((k-s.d-s.h)/s.u):0}
+function squatTick(dt,now){if(!sq.coach)return;const active=st.phase==='active',live=['active','done'].includes(st.phase);
+  if(active)st.sqT+=dt;
+  st.sqC=lerp(st.sqC,active?sqCoachP(st.sqT):0,1-Math.exp(-dt*10));
+  const u=live?st.vs:0,seen=st.mode!=='camera'||!!cam.f;
+  applyPose(sq.coach,'squat2',st.sqC,1,T,false,0);
+  if(live){robot.pose(st.sqC,now);if(seen)robot2.pose(u,now)}
+  if(!active)return;
+  const d=st.sqC-u;let tip,ok=false;
+  if(!seen)tip='❗ 睇唔到你';
+  else if(d>.3)tip=st.sqC>.6?'⬇️ 再蹲低少少':'⬇️ 跟住教練慢慢蹲';
+  else if(d<-.3)tip=st.sqC<.4?'⬆️ 跟住教練慢慢起身':'🐢 慢啲，等等教練';
+  else{tip='✅ 好同步！';ok=true}
+  if(seen){st.sqSync+=(1-Math.min(1,Math.abs(d)))*dt;st.sqSyncT+=dt}
+  st.sqBadT=ok||!seen?0:st.sqBadT+dt;
+  if(st.sqBadT>1.6&&now-st.sqSaid>5000){st.sqSaid=now;st.sqBadT=0;say(tip.replace(/^\S+\s/,''))}
+  if(now-st.sqUi<90)return;st.sqUi=now;
+  $('#sqFillC').style.height=(st.sqC*100)+'%';$('#sqFillU').style.height=(clamp(u)*100)+'%';
+  if(tip!==st.sqTip){st.sqTip=tip;$('#sqTip').textContent=tip;$('#sqTip').style.color=ok?'#b9f6ca':'#ffd54f'}
+  $('#sqSync').textContent=`與教練同步度：${st.sqSyncT>1?Math.round(st.sqSync/st.sqSyncT*100):'--'}%`}
+function squatResult(sc){const a=st.action,sync=st.sqSyncT>1?Math.round(st.sqSync/st.sqSyncT*100):0;
+  robot.send('STAND');robot2.send('STAND');
+  if(st.reps>0){save.best.SQ=Math.max(save.best.SQ||0,sc.total);persist()}
+  const n=starsOf(sc.total);$('#resTitle').textContent='🏋️ 深蹲練習完成！';$('#resScore').textContent=sc.total+' 分';
+  $('#resStars').innerHTML=[0,1,2].map(i=>`<span class="${i<n?'':'off'}">★</span>`).join('');
+  $('#resBrk').innerHTML=`✅ <b>完成度</b>：${st.reps} / ${a.reps} 次 → ${sc.comp} / 50 分<br>📐 <b>動作幅度</b>：${sc.amp} / 30 分<br>🛡️ <b>安全姿勢</b>：提醒 ${st.warns} 次 → ${sc.safe} / 20 分<br>🪞 <b>與教練同步度</b>：${sync}%（${SQ_SPEED[sq.speed].t}速）`;
+  const msg=sync>=80?'🥇 同教練機械人幾乎一模一樣！':sync>=60?'👍 大致跟得上，留意蹲低同起身嘅速度。':'💡 慢慢嚟，望住兩隻機械人，盡量做到一樣。';
+  $('#resMsg').textContent=msg;$('#btnNext').style.display='none';$('#btnRetry').textContent='🔁 再練一次';
+  show('scrResult');if(n)fanfare();say(`${sc.total}分，同步度百分之${sync}。${msg}`)}
+
+/* ======================= GAME STATE ======================= */
+const st={phase:'title',w:0,c:0,a:0,action:null,mode:'manual',session:null};
+const P=()=>PLAYERS[save.player];
+const fill=s=>s.replace(/\{P\}/g,P().name).replace(/\{G\}/g,P().g);
+const curCh=()=>WORLDS[st.w].chapters[st.c];
+function show(id){$$('.screen').forEach(s=>s.classList.toggle('show',s.id===id))}
+function hud(on){$('#hud').classList.toggle('show',on)}
+
+function resetActionState(){Object.assign(st,{reps:0,amps:[],warns:0,lastWarn:-9e9,warnHold:0,holdT:0,holdSum:0,grace:0,needRelax:false,state:'down',peak:0,partial:0,
+  v:0,vs:0,side:1,mAnim:0,mHeld:false,mSide:1,base:null,calib:[],circ:{},circPhase:0,lostT:0,fallHist:[]})}
+
+function startChapter(w,c,a=0){st.w=w;st.c=c;st.a=a;if(!st.session){st.session={date:today(),falls:0};save.sessions.push(st.session);persist()}startIntro()}
+function startIntro(withRest){sqCleanup();const ch=curCh(),a=ch.actions[st.a];st.action=a;resetActionState();loadScene(a.scene||ch.scene);setupNPCs(a.npcs);addProps(a.prop);
+  for(const k in SC.fx)SC.fx[k].init&&SC.fx[k].init();st.phase='intro';hud(false);
+  const W=WORLDS[st.w];const perSet=a.reps/a.sets;
+  const goal=a.hold?`${a.sets} 組，每組 ${perSet} 次，每次保持 ${a.hold} 秒`:`${a.sets} 組 × ${perSet} 次（共 ${a.reps} 次）`;
+  $('#introText').innerHTML=`<div><span class="tag" style="background:${W.color}">${W.name} ${W.sub.split(' ')[0]}</span><span class="tag">Chapter ${a.id}</span>${ch.name}</div>
+   <div class="big">${a.name}</div><div class="ln">📖 ${fill(a.story)}</div><div class="ln">💬 <b>${NPCS[a.talk[0]].name}</b>：「${fill(a.talk[1])}」</div>
+   <div class="ln">🏃 <b>動作要領</b>：${a.how}</div><div class="ln">🎯 <b>目標</b>：${goal}，組間休息 20 秒</div><div class="ln">🏅 <b>獎賞</b>：${a.reward}</div>
+   ${a.robot?`<div class="ln">🤖 <b>機械人示範</b>：${robot.ok?'已連接，開始前機械人會先慢慢示範 3 次':'喺地圖撳「教練機械人」連接，開始前機械人會先示範 3 次'}</div>`:''}`;
+  show('scrIntro');const n=npcs.find(n=>n.key===a.talk[0]);setTimeout(()=>talk(n?.label,fill(a.talk[1]),6000),300);
+  speakIntro();
+  const r=$('#introRest');if(withRest){let s=30;r.textContent=`換動作休息：${s} 秒（可隨時開始）`;clearInterval(st.restIv);st.restIv=setInterval(()=>{s--;r.textContent=s>0?`換動作休息：${s} 秒（可隨時開始）`:'休息完畢，準備好就開始！';if(s<=0)clearInterval(st.restIv)},1000)}else r.textContent='';}
+function speakIntro(){const a=st.action;say(`${a.name}。${fill(a.story)}${NPCS[a.talk[0]].name}話：${fill(a.talk[1])}。動作要領：${a.how}`)}
+
+function beginAction(){clearInterval(st.restIv);show(null);hud(true);const a=st.action,ch=curCh();
+  $('#hudChapter').textContent=a.squatMode?'🏋️ 深蹲練習模式 · 雙機械人對照':`${WORLDS[st.w].name} · Chapter ${a.id} ${ch.name}`;$('#sqPanel').style.display=a.squatMode?'block':'none';$('#hudAction').textContent=a.name;$('#hint').textContent='🏃 '+a.how;
+  $('#btnManual').style.display=st.mode==='manual'?'block':'none';$('#btnManual').textContent=a.hold?`✊ 按住 = 保持動作（空白鍵）`:a.det==='circle'?'⭕ 撳一下 = 畫一個圈（空白鍵）':'👆 做完一下就撳（空白鍵）';
+  camView.style.display=st.mode==='camera'?'block':'none';$('#camMsg').style.display=st.mode==='camera'?'block':'none';
+  st.set=1;updHUD();
+  if(robot.ok&&a.robot)robotDemo(a,startMeasuring);else startMeasuring()}
+function robotDemo(a,next){st.phase='robotDemo';showBig('🤖','請睇機械人示範 3 次');$('#btnSkipDemo').style.display='block';$('#btnManual').style.display='none';
+  say(`請先睇機械人慢慢示範${a.name}三次，睇清楚再跟住做`);
+  const finish=ok=>{if(st.phase!=='robotDemo')return;$('#btnSkipDemo').style.display='none';hideBig();if(ok===false)feedback('機械人冇回應，直接開始','#ffd54f');
+    $('#btnManual').style.display=st.mode==='manual'?'block':'none';next()};
+  st.demoSkip=()=>{robot.send('STOP');finish(true)};
+  robot.send(`DEMO,${a.robot},3`,'DONE,'+a.robot,90000).then(finish)}
+function startMeasuring(){const a=st.action;
+  if(st.mode==='camera'){st.phase='calib';st.calibT=0;st.calib=[];say(a.pose==='sit'||a.det==='sitStand'?'請坐好，保持準備姿勢，系統正在校準':'請企好，保持準備姿勢，系統正在校準')}
+  else countdown(()=>{st.phase='active'})}
+function countdown(cb){st.phase='countdown';st.cd=2.999;st.cdCb=cb;st.cdLast=4;say('預備')}
+function startRest(sec,title,next){st.phase='rest';st.restT=sec;st.restNext=next;$('#restTitle').textContent=title;$('#restBox').style.display='block';say(`${title}，休息 ${sec} 秒，慢慢深呼吸`)}
+function endRest(){$('#restBox').style.display='none';const n=st.restNext;st.restNext=null;n&&n()}
+
+function feedback(t,c='#fff'){const e=$('#feedback');e.textContent=t;e.style.color=c;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),1800)}
+function warnShow(t,ded){$('#warnFrame').classList.remove('on');void $('#warnFrame').offsetWidth;$('#warnFrame').classList.add('on');const w=$('#warnText');w.textContent='⚠️ '+t+(ded?'（扣 4 分）':'');w.classList.add('on');
+  clearTimeout(w._t);w._t=setTimeout(()=>{w.classList.remove('on');$('#warnFrame').classList.remove('on')},2600);say(t)}
+
+function countRep(peak,side){const a=st.action,per=a.reps/a.sets;st.reps++;st.amps.push(peak);ding();const inSet=((st.reps-1)%per)+1;
+  feedback(peak>=.9?'⭐ 好叻！幅度十足！':peak>=.7?'👍 做得好！再大啲動作更好':'👌 完成！',peak>=.9?'#ffd54f':'#c5e1a5');say(ZH[inSet]||String(inSet));
+  const hp=new THREE.Vector3();avatar.head.getWorldPosition(hp);hp.y+=.5;floatUp(makeStar(),hp,1.2);burst(hp,'#ffd54f',12);
+  const fx=SC.fx[a.fx];fx?.rep&&fx.rep(st.reps-1,side,peak);fx?.set&&fx.set(st.reps/a.reps);if(Math.random()<.45)cheer();
+  st.mSide=-st.mSide;updHUD();
+  if(st.reps>=a.reps){st.phase='done';setTimeout(finishAction,900)}
+  else if(st.reps%per===0){st.phase='done';setTimeout(()=>startRest(20,`第 ${st.set} 組完成！組間休息`,()=>{st.set++;updHUD();countdown(()=>st.phase='active')}),700)}}
+
+function ampScore(p){return p>=.9?1:p>=.7?.7+(p-.7)/.2*.3:clamp(p)}
+function calcScore(){const a=st.action,k=Math.min(1,st.reps/a.reps);if(!st.reps)return{total:0,comp:0,amp:0,safe:0};
+  const comp=50*k,amp=30*st.amps.reduce((s,p)=>s+ampScore(p),0)/st.amps.length,safe=Math.max(0,20-4*Math.max(0,st.warns-2));return{total:Math.round(comp+amp+safe),comp:Math.round(comp),amp:Math.round(amp),safe}}
+const starsOf=s=>s>=90?3:s>=75?2:s>=60?1:0;
+const starStr=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+
+function finishAction(){const a=st.action,sc=calcScore();st.phase='result';hud(false);$('#restBox').style.display='none';
+  if(a.squatMode)return squatResult(sc);$('#btnNext').style.display='';$('#btnRetry').textContent='🔁 再做一次';
+  if(st.reps>0){save.best[a.id]=Math.max(save.best[a.id]||0,sc.total);save.hist.push({id:a.id,s:sc.total,d:today()});if(save.hist.length>800)save.hist.shift();
+    const days=save.days[st.w]=save.days[st.w]||[];if(!days.includes(today()))days.push(today());persist()}
+  const n=starsOf(sc.total);$('#resTitle').textContent=`${a.name} 完成！`;$('#resScore').textContent=sc.total+' 分';
+  $('#resStars').innerHTML=[0,1,2].map(i=>`<span class="${i<n?'':'off'}">★</span>`).join('');
+  $('#resBrk').innerHTML=`✅ <b>完成度</b>：${st.reps} / ${a.reps} 次 → ${sc.comp} / 50 分<br>📐 <b>動作幅度</b>：${sc.amp} / 30 分<br>🛡️ <b>安全姿勢</b>：提醒 ${st.warns} 次 → ${sc.safe} / 20 分`;
+  const msg=n===3?'🥇 金牌表現！'+a.reward:n===2?'👏 好好！再加把勁就係金牌！':n===1?'🙂 合格喇！繼續努力！':'💪 唔緊要，休息一陣再試吓！';$('#resMsg').textContent=msg;
+  const last=st.a===curCh().actions.length-1;$('#btnNext').textContent=last?'完成章節 ▶':'下一個動作 ▶';
+  show('scrResult');if(n)fanfare();say(`${sc.total}分，${n}粒星。${msg}`);cheer()}
+
+function chapterResult(){const ch=curCh(),scores=ch.actions.map(a=>save.best[a.id]||0),avg=Math.round(scores.reduce((s,v)=>s+v,0)/3),cleared=chapterCleared(ch);
+  if(cleared){const t=save.today.date===today()?save.today:(save.today={date:today(),ch:[]});if(!t.ch.includes(ch.id))t.ch.push(ch.id);persist()}
+  $('#chTitle').textContent=`🏆 ${ch.name} ${cleared?'通關！':'未通關'}`;$('#chScore').textContent=avg+' 分';$('#chStars').innerHTML=[0,1,2].map(i=>`<span class="${i<starsOf(avg)?'':'off'}">★</span>`).join('');
+  $('#chBrk').innerHTML=ch.actions.map(a=>`${a.id} ${a.name}：<b>${save.best[a.id]||0} 分</b> ${starStr(starsOf(save.best[a.id]||0))}`).join('<br>');
+  let msg=cleared?'🎉 本章三個動作平均達 60 分，成功通關！':'💡 本章三個動作平均要達 60 分先可以通關，再試一次啦！';
+  const nxt=nextChapter();if(cleared&&nxt){const [w,c]=nxt;if(w!==st.w){msg+=worldUnlocked(w)?`<br>🌟 「${WORLDS[w].name}」已解鎖！`:`<br>🔒 解鎖「${WORLDS[w].name}」仲需要：`+worldConds(st.w).filter(x=>!x.ok).map(x=>x.t).join('、')}else msg+=`<br>🔓 已解鎖「Chapter ${WORLDS[w].chapters[c].id} ${WORLDS[w].chapters[c].name}」`}
+  if(cleared&&st.w===2&&st.c===2)msg+='<br>🏆 恭喜獲得「防少肌症終極活力大獎」！';
+  const cnt=save.today.date===today()?save.today.ch.length:0;if(cnt>=3)msg+='<br>⏰ 今日已完成 3 個章節（每日上限），建議休息，運動後記得補充蛋白質！';else if(cnt>=2)msg+=`<br>👍 今日已完成 ${cnt} 個章節，已達建議份量，可以考慮休息。`;
+  $('#chMsg').innerHTML=msg;$('#btnNextCh').disabled=!(nxt&&chapterUnlocked(...nxt))||cnt>=3;show('scrChapter');fanfare();say($('#chMsg').textContent)}
+function nextChapter(){if(st.c<2)return[st.w,st.c+1];if(st.w<2)return[st.w+1,0];return null}
+
+/* unlock rules */
+function chapterCleared(ch){const s=ch.actions.map(a=>save.best[a.id]);return s.every(v=>v!=null)&&s.reduce((a,b)=>a+b,0)/3>=60}
+function worldConds(w){const W=WORLDS[w],ids=W.chapters.flatMap(c=>c.actions.map(a=>a.id));const hs=save.hist.filter(h=>ids.includes(h.id));const avg=hs.length?hs.reduce((s,h)=>s+h.s,0)/hs.length:0;
+  const days=(save.days[w]||[]).length,last=save.sessions.slice(-3);
+  return[{t:'全部 3 個章節通關',ok:W.chapters.every(chapterCleared)},{t:`歷史平均 ≥80 分（現時 ${Math.round(avg)}）`,ok:avg>=80},{t:`至少 3 個訓練日（現時 ${days} 日）`,ok:days>=3},{t:'最近 3 次訓練 0 次跌倒警報',ok:last.every(s=>!s.falls)}]}
+function worldUnlocked(w){return true}
+function chapterUnlocked(w,c){return true}
+
+/* ======================= MAP ======================= */
+function renderMap(){sqCleanup();st.phase='map';hud(false);loadScene('living');clearNPCs();clearProps();st.action=null;
+  $('#mapTitle').textContent=`🗺️ ${P().name}嘅訓練地圖`;$('#btnMode').textContent=st.mode==='camera'?'📷 鏡頭模式':'🖐 按鍵模式';
+  const cnt=save.today.date===today()?save.today.ch.length:0;$('#todayBox').textContent=`今日已完成 ${cnt} 個章節（建議 2–3 個）`;
+  $('#worlds').innerHTML=WORLDS.map((W,w)=>{const un=worldUnlocked(w);
+    return `<div class="world ${un?'':'locked'}" style="--wc:${W.color}"><div class="wTitle">${un?'🌍':'🔒'} ${W.name} · ${W.sub}</div>
+    ${!un?`<div class="conds">解鎖條件（${WORLDS[w-1].name}）：<br>${worldConds(w-1).map(c=>`${c.ok?'✅':'⬜'} ${c.t}`).join('<br>')}</div>`:''}
+    ${W.chapters.map((ch,c)=>{const cu=chapterUnlocked(w,c);return `<div class="chap"><div class="cn"><span>${cu?(chapterCleared(ch)?'🏆':'📘'):'🔒'} ${ch.id} ${ch.name}</span>
+      <button class="btn small" ${cu?'':'disabled'} data-w="${w}" data-c="${c}" data-a="0">▶ 開始</button></div>
+      <div class="acts">${ch.actions.map((a,ai)=>`<button class="act" ${cu?'':'disabled'} data-w="${w}" data-c="${c}" data-a="${ai}"><span>${a.id} ${a.name}${a.robot?' 🤖':''}</span><span class="stars">${save.best[a.id]!=null?starStr(starsOf(save.best[a.id]))+' '+save.best[a.id]:'—'}</span></button>`).join('')}</div>
+      ${!cu&&un?'<div class="conds">上一章平均 60 分解鎖</div>':''}</div>`}).join('')}</div>`}).join('');
+  $$('#worlds [data-w]').forEach(b=>b.onclick=()=>{const cnt=save.today.date===today()?save.today.ch.length:0;
+    if(cnt>=3&&!confirm('今日已完成 3 個章節（每日防疲勞上限）。建議休息，確定仲要繼續？'))return;startChapter(+b.dataset.w,+b.dataset.c,+b.dataset.a)});
+  show('scrMap')}
+
+/* ======================= HUD ======================= */
+function updHUD(){const a=st.action;if(!a)return;const per=a.reps/a.sets;const inSet=st.reps-(st.set-1)*per;
+  $('#hudSet').textContent=`第 ${st.set} / ${a.sets} 組`;$('#hudReps').innerHTML=`${clamp(inSet,0,per)}<small>/${per} 次</small>`;
+  const f=st.reps/a.reps;$('#progFill').style.width=(f*100)+'%';$('#progLabel').textContent=`${a.prog} ${Math.round(f*100)}%`;
+  const sc=calcScore();$('#liveScore').innerHTML=`目前得分：<b style="color:#ffd54f">${sc.total}</b> ${starStr(starsOf(sc.total))}<br>安全提醒：${st.warns} 次${st.warns>2?'（已扣分）':st.warns?'（前 2 次唔扣分）':''}`}
+
+/* ======================= MAIN LOOP ======================= */
+const clock=new THREE.Clock();let T=0,camX=-1.7;
+function tick(){requestAnimationFrame(tick);const dt=Math.min(.05,clock.getDelta());T+=dt;const now=performance.now();
+  if(cam.on){detect(now);drawCam()}
+  const a=st.action;let anim='idle',p=0,side=1,seated=false,aux=st.reps||0;
+  if(a){anim=a.squatMode?'squat2':a.det==='curlW'?'curl':a.det;seated=a.pose==='sit';side=st.side}
+  // camera status
+  if(cam.on&&st.mode==='camera'&&$('#hud').classList.contains('show')){$('#camMsg').textContent=cam.f?'✅ 偵測到你':'❗ 睇唔到你，請返回鏡頭範圍（1.8–2.5 米）'}
+  // fall detection
+  if(st.mode==='camera'&&cam.f&&['calib','active','rest','countdown','done'].includes(st.phase))fallCheck(now);
+  switch(st.phase){
+   case 'title':anim='wave';seated=true;break;
+   case 'map':anim='idle';seated=true;break;
+   case 'intro':case 'result':case 'robotDemo':{const cyc=T*2.2;p=(1-Math.cos(cyc))/2;side=Math.floor(cyc/(2*PI))%2?-1:1;aux=Math.floor(cyc/(2*PI));if(a.det==='circle')p=(T*.45)%1;if(a.hold)p=clamp((1-Math.cos(T*1.2))*.8);break}
+   case 'calib':{p=0;if(cam.f){st.calibT+=dt;st.calib.push({lm:cam.lm.map(q=>({...q})),wl:cam.wl.map(q=>({...q}))});showBig(Math.ceil(3-st.calibT),'校準中，請保持唔郁');
+      if(st.calibT>=3){const N=st.calib.length,avg=k=>[...Array(33)].map((_,i)=>{const o={x:0,y:0,z:0};st.calib.forEach(c=>{o.x+=c[k][i].x/N;o.y+=c[k][i].y/N;o.z+=c[k][i].z/N});return o});
+        st.base=feats(avg('lm'),avg('wl'));hideBig();countdown(()=>st.phase='active')}}else{st.calibT=0;st.calib=[];showBig('🙋','請坐／企喺鏡頭前 1.8–2.5 米')}break}
+   case 'countdown':{st.cd-=dt;const n=Math.ceil(st.cd);if(n!==st.cdLast){st.cdLast=n;if(n>0)beep(660,.15);else{beep(1046,.3);say('開始')}}
+      if(st.cd>0)showBig(n,'');else if(st.cd>-.6)showBig('開始！','');else{hideBig();const cb=st.cdCb;st.cdCb=null;cb&&cb()}break}
+   case 'active':{const r=activeTick(dt,now);p=r.p;side=st.side;break}
+   case 'rest':{st.restT-=dt;$('#restNum').textContent=Math.max(0,Math.ceil(st.restT));if(st.restT<=0)endRest();break}
+  }
+  if(st.phase!=='active'){$('#holdBox').style.display='none'}
+  if(avatar){applyPose(avatar,anim,p,side,T,seated,aux);chair.visible=false;avLabel.h=avatar.pelvis.position.y+1.2;
+    if(a&&!['title','map'].includes(st.phase)){const ax=SC.avatar[0],az=SC.avatar[1];
+      if((a.chair==='under'&&!(seated&&SC.seat==='sofa'))){chair.visible=true;chair.position.set(ax,0,az);chair.rotation.y=0}
+      else if(a.chair==='side'){chair.visible=true;chair.position.set(ax-.85,0,az+.15);chair.rotation.y=PI/2}}
+    else if(st.phase==='title'||st.phase==='map'){if(SC.seat!=='sofa'){chair.visible=true;chair.position.set(SC.avatar[0],0,SC.avatar[1])}}}
+  if(a?.squatMode)squatTick(dt,now);
+  props.forEach(pr=>pr.live&&pr.live(st.phase==='active'?st.vs:p));
+  if(a&&SC.fx[a.fx]?.live)SC.fx[a.fx].live(st.phase==='active'?st.vs:p*.5,side);
+  SC?.update&&SC.update(T,dt);updNPCs(T,dt);updTweens(dt);updParts(dt);
+  // camera rig
+  const off=st.phase==='title'?-1.7:st.phase==='intro'?1.6:0;camX=lerp(camX,off,1-Math.exp(-dt*4));
+  const tgt=new THREE.Vector3(SC.avatar[0]+camX,1.1,SC.avatar[1]-.6);
+  camera.position.set(tgt.x+Math.sin(T*.15)*.25,2.5,tgt.z+5.3);camera.lookAt(tgt);
+  renderer.render(scene,camera);updLabels(now)}
+function showBig(n,sub){const b=$('#bigCenter');b.style.display='block';b.innerHTML=`${n}${sub?`<small>${sub}</small>`:''}`}
+function hideBig(){$('#bigCenter').style.display='none'}
+
+function activeTick(dt,now){const a=st.action;let v=0,warn=null,live=false;
+  if(st.mode==='camera'){if(cam.f&&st.base&&a.det!=='circle'){const r=DET[a.det](cam.f,st.base);v=r.v*(LEG_DET.has(a.det)?LEG_BOOST:1);if(r.side)st.cside=r.side;warn=r.warn;live=true}}
+  else{if(a.hold)v=st.mHeld?1:0;else if(st.mAnim>0){st.mAnim+=dt;const D=a.det==='circle'?2.2:1.4,k=st.mAnim/D;if(a.det==='circle')st.circPhase=k;else v=Math.sin(PI*Math.min(1,k));
+      if(k>=1){st.mAnim=0;v=0;if(a.det==='circle'){st.circPhase=0;countRep(1,1)}}}st.cside=st.mSide}
+  if(!isFinite(v))v=0;v=clamp(v,0,1.3);st.vs=lerp(st.vs,Math.min(1,v),1-Math.exp(-dt*12));
+  if(warn&&live&&v>.25){st.warnHold+=dt;if(st.warnHold>.5&&now-st.lastWarn>3200){st.lastWarn=now;st.warns++;st.warnHold=0;warnShow(warn,st.warns>2);updHUD()}}else st.warnHold=0;
+  if(a.det==='circle'){if(st.mode==='camera')circleTick();st.side=1;return{p:st.circPhase%1}}
+  if(a.hold)holdTick(v,dt);else repTick(v);
+  return{p:st.vs}}
+function repTick(v){if(st.state==='down'){if(st.state==='down'&&v<.35&&st.cside)st.side=st.cside;
+    if(v>=.7){st.state='up';st.peak=v;st.side=st.cside||st.side}else if(v>.4)st.partial=Math.max(st.partial,v);else if(v<.3&&st.partial>0){if(st.partial>.45)feedback('差少少！再用力啲～','#ffd54f');st.partial=0}}
+  else{st.peak=Math.max(st.peak,v);if(v<.35){st.state='down';st.partial=0;countRep(st.peak,st.side)}}}
+function holdTick(v,dt){const a=st.action,box=$('#holdBox');box.style.display='block';
+  if(st.needRelax){$('#holdTxt').innerHTML='放鬆<small>準備下一次</small>';$('#holdArc').style.strokeDashoffset=264;if(v<.45)st.needRelax=false;return}
+  if(v>=.7){st.holdT+=dt;st.holdSum+=v*dt;st.grace=0;st.side=st.cside||st.side;if(st.holdT>=a.hold){const pk=st.holdSum/st.holdT;st.holdT=0;st.holdSum=0;st.needRelax=true;countRep(pk,st.side);return}}
+  else if(st.holdT>0){st.grace+=dt;if(st.grace>(LEG_DET.has(a.det)?1.6:.8)){if(st.holdT>.8)feedback('再撐耐少少！','#ffd54f');st.holdT=0;st.holdSum=0}}
+  $('#holdTxt').innerHTML=`${st.holdT.toFixed(1)}<small>/ ${a.hold} 秒 保持住！</small>`;$('#holdArc').style.strokeDashoffset=264*(1-st.holdT/a.hold)}
+function circleTick(){const f=cam.f;if(!f)return;let best=null;
+  for(const k of[15,16]){const c=st.circ[k]||(st.circ[k]={cx:f.lm[k].x,cy:f.lm[k].y,acc:0,prev:null,rs:0,n:0});c.cx=lerp(c.cx,f.lm[k].x,.04);c.cy=lerp(c.cy,f.lm[k].y,.04);
+    const dx=f.lm[k].x-c.cx,dy=f.lm[k].y-c.cy,r=Math.hypot(dx,dy)/f.torso,an=Math.atan2(dy,dx);
+    if(c.prev!==null&&r>.15){let d=an-c.prev;if(d>PI)d-=2*PI;if(d<-PI)d+=2*PI;c.acc+=d;c.rs+=r;c.n++}c.prev=an;if(!best||Math.abs(c.acc)>Math.abs(best.acc))best=c}
+  st.circPhase=Math.abs(best.acc)/(2*PI);
+  if(Math.abs(best.acc)>=2*PI*.85){const pk=(best.rs/Math.max(1,best.n))/.45;for(const k in st.circ)Object.assign(st.circ[k],{acc:0,rs:0,n:0});st.circPhase=0;countRep(pk,1)}}
+function fallCheck(now){const f=cam.f,h=st.fallHist;h.push({t:now,y:f.sh.y,hy:f.hp.y,tor:f.torso});while(h.length&&now-h[0].t>1000)h.shift();
+  const minY=Math.min(...h.map(e=>e.y)),ref=h[0];if(f.sh.y-minY>ref.tor*.9&&f.sh.y>ref.hy+ref.tor*.2){st.fallHist=[];triggerFall()}}
+function triggerFall(){st.prePhase=st.phase;st.phase='fall';if(st.session){st.session.falls++;persist()}show('scrFall');beep(440,.4,'sawtooth',.1);beep(440,.4,'sawtooth',.1,.5);say('你冇事嗎？如果需要幫手，請叫家人。')}
+
+/* ======================= INPUT / BUTTONS ======================= */
+function manualDown(){if(st.phase!=='active'||st.mode!=='manual')return;const a=st.action;if(a.hold){st.mHeld=true;return}if(st.mAnim===0)st.mAnim=1e-4}
+function manualUp(){st.mHeld=false}
+const bm=$('#btnManual');bm.addEventListener('pointerdown',e=>{e.preventDefault();manualDown()});['pointerup','pointerleave','pointercancel'].forEach(ev=>bm.addEventListener(ev,manualUp));
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)manualDown()}});addEventListener('keyup',e=>{if(e.code==='Space')manualUp()});
+
+$$('#scrTitle .card').forEach(c=>c.onclick=()=>{$$('#scrTitle .card').forEach(x=>x.classList.remove('sel'));c.classList.add('sel');save.player=c.dataset.p;persist();buildAvatar();say(`你好，${P().name}！`)});
+$('#btnStartManual').onclick=()=>{beep(880,.05);st.mode='manual';renderMap();say(`${P().name}，歡迎！請揀一個關卡開始。`)};
+$('#btnStartCam').onclick=async()=>{beep(880,.05);$('#btnStartCam').disabled=true;const ok=cam.ready||await startCamera();$('#btnStartCam').disabled=false;st.mode=ok?'camera':'manual';
+  setTimeout(()=>{renderMap();say(ok?'鏡頭已準備好。請揀一個關卡開始。':'無法開啟鏡頭，已轉用按鍵模式。')},ok?400:1800)};
+$('#btnMode').onclick=async()=>{if(st.mode==='camera')st.mode='manual';else{$('#btnMode').textContent='⏳ 開啟鏡頭中…';const ok=cam.ready||await startCamera();st.mode=ok?'camera':'manual'}renderMap()};
+$('#btnGo').onclick=()=>{beep(880,.05);beginAction()};$('#btnRepeat').onclick=speakIntro;$('#btnIntroBack').onclick=()=>{clearInterval(st.restIv);renderMap()};
+$('#btnNext').onclick=()=>{if(st.a<curCh().actions.length-1){st.a++;startIntro(true)}else chapterResult()};
+$('#btnRetry').onclick=()=>st.action?.squatMode?startSquat():startIntro(true);$('#btnResMap').onclick=renderMap;
+$('#btnNextCh').onclick=()=>{const n=nextChapter();if(n)startChapter(n[0],n[1],0)};$('#btnChMap').onclick=renderMap;
+$('#btnPause').onclick=()=>{if(['active','countdown','rest','calib'].includes(st.phase)){st.prePhase=st.phase;st.phase='paused';show('scrPause');speechSynthesis?.cancel()}};
+$('#btnResume').onclick=()=>{show(null);st.phase=st.prePhase==='active'?'countdown':st.prePhase;if(st.phase==='countdown'){st.cd=2.999;st.cdLast=4;st.cdCb=st.cdCb||(()=>st.phase='active')}};
+$('#btnPauseMap').onclick=()=>{$('#restBox').style.display='none';hideBig();renderMap()};
+$('#btnEndEarly').onclick=()=>{if(['active','rest','countdown','calib'].includes(st.phase)){$('#restBox').style.display='none';hideBig();finishAction()}};
+$('#btnSkipDemo').onclick=()=>{if(st.phase==='robotDemo')st.demoSkip()};
+const botClick=(r,o)=>()=>r.ok?(confirm(`要中斷「${r.label}」嘅連接嗎？`)&&r.disconnect()):r.connect(o);
+$$('.btnRobot').forEach(b=>b.onclick=botClick(robot,robot2));$$('.btnRobot2').forEach(b=>b.onclick=botClick(robot2,robot));
+$('#btnSquatMode').onclick=()=>{beep(880,.05);renderSquatSetup()};$('#btnSquatBack').onclick=renderMap;$('#btnSquatGo').onclick=()=>{beep(880,.05);startSquat()};
+$('#sqCamBtn').onclick=async()=>{if(st.mode==='camera')st.mode='manual';else{$('#sqCamBtn').textContent='⏳ 開啟鏡頭中…';const ok=cam.ready||await startCamera();st.mode=ok?'camera':'manual'}renderSquatSetup()};
+$('#btnSkipRest').onclick=()=>{if(st.phase==='rest')endRest()};
+$('#btnFallOk').onclick=()=>{show(null);st.phase='countdown';st.cd=2.999;st.cdLast=4;st.cdCb=()=>st.phase='active'};
+$('#btnFallStop').onclick=()=>{$('#restBox').style.display='none';hideBig();endDay()};
+function endDay(){hud(false);const s=save.hist.filter(h=>h.d===today());const n=save.today.date===today()?save.today.ch.length:0;
+  $('#endBrk').innerHTML=`今日完成動作：<b>${s.length}</b> 個<br>今日通關章節：<b>${n}</b> 個<br>今日平均分：<b>${s.length?Math.round(s.reduce((a,b)=>a+b.s,0)/s.length):0}</b> 分<br>跌倒警報：<b>${st.session?.falls||0}</b> 次`;
+  st.session=null;st.phase='end';show('scrEnd');say('今日訓練完成！記得喺運動後三十分鐘內補充優質蛋白質，例如雞蛋、豆腐、魚同牛奶。')}
+$('#btnEndDay').onclick=endDay;$('#btnChEnd').onclick=endDay;$('#btnEndOk').onclick=()=>{sqCleanup();st.phase='title';st.action=null;loadScene('living');clearNPCs();show('scrTitle')};
+function renderSettings(){$('#setVoice').textContent=settings.voice?'開':'關';$('#setSound').textContent=settings.sound?'開':'關';$('#setFont').textContent=['標準','大','特大'][[1,1.2,1.4].indexOf(settings.font)]||'標準';
+  $('#setPixel').textContent={1:'清晰',2:'像素',3:'超像素'}[settings.pixel]}
+$('#btnSettings').onclick=()=>{renderSettings();show('scrSettings')};
+$('#setVoice').onclick=()=>{settings.voice=!settings.voice;persist();renderSettings()};$('#setSound').onclick=()=>{settings.sound=!settings.sound;persist();renderSettings()};
+$('#setFont').onclick=()=>{const a=[1,1.2,1.4];settings.font=a[(a.indexOf(settings.font)+1)%3];applyFont();persist();renderSettings()};
+$('#setPixel').onclick=()=>{settings.pixel=settings.pixel%3+1;resize();persist();renderSettings()};
+$('#setReset').onclick=()=>{if(confirm('確定清除所有訓練紀錄？')){const p=save.player;save={best:{},hist:[],days:{0:[],1:[],2:[]},sessions:[],today:{date:'',ch:[]},player:p};persist();renderSettings()}};
+$('#btnSetClose').onclick=renderMap;
+
+/* ======================= BOOT ======================= */
+$$('#scrTitle .card').forEach(x=>x.classList.toggle('sel',x.dataset.p===save.player));
+loadScene('living');buildAvatar();tick();
+</script>
+</body>
+</html>
